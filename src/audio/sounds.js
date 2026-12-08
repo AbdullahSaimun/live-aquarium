@@ -117,6 +117,12 @@ const SOUNDS = {
     tone(ac, { type: 'square', from: 1800, to: 900, dur: 0.03, vol: 0.05 });
     tone(ac, { type: 'square', from: 1500, to: 700, start: 0.07, dur: 0.03, vol: 0.05 });
   },
+  // A flower opening: a soft rising shimmer.
+  bloom: (ac) => {
+    [660, 880, 1046].forEach((f, i) => tone(ac, { type: 'sine', from: f, to: f * 1.02, start: i * 0.07, dur: 0.35, vol: 0.035 }));
+  },
+  // A petal touched: a tiny soft tick.
+  petal: (ac) => tone(ac, { type: 'triangle', from: 1400, to: 1100, dur: 0.06, vol: 0.03 }),
   // A friendly two-note submarine toot.
   horn: (ac) => {
     tone(ac, { type: 'triangle', from: 220, to: 210, dur: 0.32, vol: 0.09 });

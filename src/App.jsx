@@ -13,6 +13,7 @@ import SonarTags from './ui/SonarTags';
 import { setAmbient, unlockAmbient } from './audio/ambient';
 import AnniversaryButton from './ui/Anniversary';
 import BirthdayButton, { HusbandCountdown } from './ui/Birthday';
+import DailyFlowerButton from './ui/DailyFlower';
 import { FactPanel, SettingsPanel, MemoriesPanel, EmptyTank, WelcomeHint, Toasts } from './ui/Panels';
 import { useStore, tickStats, save, announceLosses } from './state/store';
 
@@ -109,6 +110,7 @@ export default function App() {
       <AnniversaryButton />
       <BirthdayButton />
       <HusbandCountdown />
+      <DailyFlowerButton />
       <FishCard />
       <CreatureCard />
       {panel === 'stickers' && <StickerBook />}

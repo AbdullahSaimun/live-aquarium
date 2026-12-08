@@ -3,6 +3,10 @@ import { celebrateBirthday, sfx, toast } from '../state/store';
 import { birthdayStatus, husbandBirthdayStatus, BIRTHDAY, ordinal, bnNumber, letterFor, wishesFor } from '../data/birthday';
 import { loveStatus, formatDate } from '../data/love';
 import { FloatingHearts, SecretPrompt, Counters } from './Anniversary';
+import Bouquet from './Bouquet';
+import { FlowerPair } from './DailyFlower';
+import { flowerForDay } from '../data/flowers';
+import { useStore } from '../state/store';
 
 const PARTY_ICONS = ['🎈', '🎉', '✨', '🎊', '💖', '🌟'];
 const DAY = 24 * 60 * 60 * 1000;
@@ -347,6 +351,7 @@ function Envelope({ status, onClose }) {
         ]}
       />
       <p className="love-bn">আর মাত্র {bnNumber(status.daysLeft)} দিন! 💖</p>
+      <EnvelopeFlowers />
       <button className="btn-love" onClick={onClose}>
         I&apos;ll wait 💕
       </button>
@@ -354,8 +359,20 @@ function Envelope({ status, onClose }) {
   );
 }
 
+// While she waits for her birthday, the card still gives her today's flowers.
+function EnvelopeFlowers() {
+  const lang = useStore((s) => s.settings.factLang);
+  const day = flowerForDay(new Date());
+  return (
+    <div className="envelope-flowers">
+      <p className="love-kicker">{lang === 'bn' ? 'অপেক্ষার মাঝে আজকের ফুল 💐' : "Today's flowers while you wait 💐"}</p>
+      <FlowerPair day={day} lang={lang} compact />
+    </div>
+  );
+}
+
 function BirthdayCard({ status, onClose }) {
-  const [step, setStep] = useState('gift'); // gift | cake | jar | letter
+  const [step, setStep] = useState('gift'); // gift | bouquet | cake | jar | letter
   const card = useRef(null);
   useEffect(() => {
     // Newer browsers return a Promise from scrollTo, so never hand it back to React.
@@ -366,7 +383,7 @@ function BirthdayCard({ status, onClose }) {
     celebrateBirthday(status.age);
     onClose();
   };
-  const steps = ['gift', 'cake', 'jar', 'letter'];
+  const steps = ['gift', 'bouquet', 'cake', 'jar', 'letter'];
   return (
     <div className="love-overlay bday-overlay" role="dialog" aria-modal="true" aria-label="Birthday surprise" onClick={onClose}>
       <FloatingHearts icons={PARTY_ICONS} />
@@ -383,7 +400,8 @@ function BirthdayCard({ status, onClose }) {
         )}
         <div key={today ? step : 'wait'} className="bday-step">
           {!today && <Envelope status={status} onClose={onClose} />}
-          {today && step === 'gift' && <Gift onOpened={() => setStep('cake')} />}
+          {today && step === 'gift' && <Gift onOpened={() => setStep('bouquet')} />}
+          {today && step === 'bouquet' && <Bouquet age={status.age} onDone={() => setStep('cake')} />}
           {today && step === 'cake' && <Cake age={status.age} onDone={() => setStep('jar')} />}
           {today && step === 'jar' && <WishJar age={status.age} onDone={() => setStep('letter')} />}
           {today && step === 'letter' && <Letter status={status} onCelebrate={celebrate} />}

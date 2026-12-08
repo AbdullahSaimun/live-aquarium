@@ -357,3 +357,27 @@ No license has been chosen yet. Add one before publishing if others should reuse
   - treasure counts toward `stats.subTreasure` and earns pearls.
 - **📡 Sonar (R):** a ring sweeps out and tags fish, the crab, the octopus, treasure and rubbish by name (`ui/SonarTags.jsx`).
 - **📸 Camera (C):** a flash, then a postcard looking ahead of the submarine.
+
+## Flowers for Asma 💐
+
+- **Daily flowers** (`ui/DailyFlower.jsx`, `data/flowers.js`):
+  - the 💐 button (behind the secret word) gives one lilium and one other flower each day, all year;
+  - each comes with its meaning in English and Bangla, and a note from Saimun;
+  - there are 10 lily varieties and 24 other flowers, with seasonal ones (shiuli, kadam, palash, krishnachura, marigold, chrysanthemum, cherry) only in their season;
+  - special days: a rose on 14 February, shapla on 26 March and 16 December, and lilies only on her birthday;
+  - no lily + flower pair repeats within a month;
+  - the button glows until today's flowers are seen.
+- **Painted flowers** (`ui/flowers/Painted.jsx`):
+  - SVG lilies come in star, bowl, trumpet and turk's-cap shapes, with speckles, stamens and pistils;
+  - the other flowers use rose, lotus, cluster, spike, ball, hibiscus, pompom, disc, daisy, tulip, orchid, pinwheel and five-petal painters;
+  - they bloom petal by petal and sway;
+  - you can tap a petal (it wiggles, and sometimes falls), water (they perk up), and smell (sparkles);
+  - a butterfly lands on them, and flies off when tapped.
+- **Birthday bouquet** (`ui/Bouquet.jsx`):
+  - on 23 December the card goes gift → bouquet → cake → wish jar → letter;
+  - tap the ribbon to unwrap eight lilies that bloom one by one;
+  - tap each lily for its name and meaning, smell the bouquet, and keep it.
+- **Flower vase** (`ui/FlowerVase.jsx`):
+  - every kept flower, and the birthday bouquet in a gold frame, saved on the device (`my-little-ocean:flowers`);
+  - recent flowers stand in a glass vase above a grid of pressed-flower cards; tap one to see it again.
+- **December countdown:** the birthday envelope also shows today's flowers.
