@@ -381,3 +381,22 @@ No license has been chosen yet. Add one before publishing if others should reuse
   - every kept flower, and the birthday bouquet in a gold frame, saved on the device (`my-little-ocean:flowers`);
   - recent flowers stand in a glass vase above a grid of pressed-flower cards; tap one to see it again.
 - **December countdown:** the birthday envelope also shows today's flowers.
+
+## Devices
+
+The layout adapts to:
+- **Phones:**
+  - the rail sits on the left with bolder labels;
+  - submarine tools wrap beside the rail;
+  - toasts move to the top while driving.
+- **Landscape phones and short screens:**
+  - a two-column rail of 42 px buttons;
+  - smaller flowers so the cards fit.
+- **Tablets and desktops:** a hover lift for mouse users.
+- **Big screens:** a larger rail.
+
+On every device:
+- cards scroll inside themselves on short screens;
+- text fields are 16 px, so phones don't zoom in;
+- keyboard focus shows as a yellow ring;
+- "reduce motion" settings turn off animation.
