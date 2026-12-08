@@ -52,6 +52,9 @@ import CoralSpawn from './CoralSpawn';
 import ClownNest from './ClownNest';
 import OceanEvents from './OceanEvents';
 import CoralSprouts from './CoralSprouts';
+import LilyPetals from './LilyPetals';
+import HiddenHeart from './HiddenHeart';
+import LoveCoral from './LoveCoral';
 import { underwaterStrength } from './underwater';
 import { sheenStrength } from './reefLayout';
 
@@ -115,6 +118,7 @@ export default function Aquarium() {
   const calm = useStore((s) => s.settings.calmMode);
   const party = useStore((s) => s.party);
   const night = useStore((s) => s.daylight === 'night');
+  const lilyTheme = useStore((s) => s.settings.lilyTheme);
   // The reef grows a little with every day the tank is visited, fully grown after a month.
   const growth = Math.min(1, (useStore((s) => s.stats.visitDays) || 0) / 30);
   const [dpr, setDpr] = useState(MAX_DPR);
@@ -190,6 +194,9 @@ export default function Aquarium() {
       <CoralSpawn detail={detail} />
       <ClownNest />
       <OceanEvents />
+      {lilyTheme && !calm && <LilyPetals detail={detail} />}
+      <HiddenHeart />
+      <LoveCoral />
       <Visitors />
       {party && <Balloons />}
       <Plants calm={calm} />

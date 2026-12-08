@@ -137,6 +137,7 @@ function initialState() {
       oceanSounds: true,
       music: false,
       volume: 0.6,
+      lilyTheme: true,
     },
     asma: { visible: false, phase: 'idle', line: '', restUntil: 0, missUntil: 0 },
     shark: { visible: false, hitsLeft: 0 },
@@ -1039,6 +1040,32 @@ export function tapSubmarine() {
   const bn = state.settings.factLang === 'bn';
   toast(bn ? 'তুমি এখন ক্যাপ্টেন! জয়স্টিক দিয়ে চালাও 🕹️' : "You're the captain! Drive with the joystick 🕹️", '🚢', 4000, bn ? 'bn' : '');
   sfx('horn');
+  emit();
+}
+
+// ---------- made for Asma: the hidden heart's note and the love coral's card ----------
+export function openHeartNote() {
+  state.heartOpen = true;
+  state.selectedId = null;
+  state.creatureId = null;
+  emit();
+}
+
+export function closeHeartNote() {
+  state.heartOpen = false;
+  state.heartVersion = (state.heartVersion || 0) + 1; // the found heart disappears
+  emit();
+}
+
+export function openLoveCoral() {
+  state.loveCoralOpen = true;
+  state.selectedId = null;
+  state.creatureId = null;
+  emit();
+}
+
+export function closeLoveCoral() {
+  state.loveCoralOpen = false;
   emit();
 }
 

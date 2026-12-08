@@ -43,6 +43,10 @@ export function FloatingHearts({ icons = HEART_ICONS }) {
   );
 }
 
+// Once the secret word has been given in this visit, the hidden heart's note opens straight away.
+let unlockedThisVisit = false;
+export const isUnlocked = () => unlockedThisVisit;
+
 // Asks for the secret word before the letter opens.
 export function SecretPrompt({
   onUnlock,
@@ -55,7 +59,10 @@ export function SecretPrompt({
   const [wrong, setWrong] = useState(0);
   const submit = (e) => {
     e.preventDefault();
-    if (word.trim().toLowerCase() === SECRET) onUnlock();
+    if (word.trim().toLowerCase() === SECRET) {
+      unlockedThisVisit = true;
+      onUnlock();
+    }
     else {
       setWrong((n) => n + 1);
       setWord('');

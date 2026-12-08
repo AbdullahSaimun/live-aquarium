@@ -400,3 +400,20 @@ On every device:
 - text fields are 16 px, so phones don't zoom in;
 - keyboard focus shows as a yellow ring;
 - "reduce motion" settings turn off animation.
+
+## Made for Asma
+
+- **Lily theme 🌸** (Settings, on by default):
+  - soft lily colours on cards, the rail, toggles and toasts;
+  - a painted lily in the corner of every card;
+  - lily petals that drift down through the water, slide with the current, rest on the sand, then fade (`scene/LilyPetals.jsx`).
+- **Hidden love heart** (`scene/HiddenHeart.jsx`, `data/heartNotes.js`, `ui/HeartNote.jsx`):
+  - each day a small glowing heart hides in the reef, in a different spot every day, always one this screen can see;
+  - a faint sparkle helps after 3 minutes;
+  - tapping it opens a note from Saimun, behind the secret word unless it was already given this visit;
+  - there are 40 notes that don't repeat, plus special ones for her birthday, Eid and the monthly and yearly anniversaries;
+  - found hearts are counted on the device.
+- **Our love coral** (`scene/LoveCoral.jsx`, `ui/LoveCoralCard.jsx`):
+  - a pink branching coral at the front that grows one glowing lily bloom for every month of marriage, and one golden bloom per full year;
+  - on the 29th, the new bloom opens with sparkles and hearts;
+  - tapping it shows the months, the days together and the next bloom's date.

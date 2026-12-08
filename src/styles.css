@@ -4767,3 +4767,69 @@ input:focus-visible {
     padding-right: 34px; /* room for the close button in the corner */
   }
 }
+
+/* ================= Lily theme (Asma's favourite flower) ================= */
+.app[data-theme='lily'] {
+  --pink: #f2559a;
+  --card: rgba(255, 250, 252, 0.94);
+  --shadow: 0 10px 30px rgba(120, 30, 80, 0.2);
+  --lily-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='none' stroke='%23f2559a' stroke-width='2.2' stroke-linejoin='round'%3E%3Cg id='p'%3E%3Cpath d='M0,0 C10,-10 9,-32 0,-44 C-9,-32 -10,-10 0,0Z'/%3E%3C/g%3E%3Cuse href='%23p' transform='rotate(60)'/%3E%3Cuse href='%23p' transform='rotate(120)'/%3E%3Cuse href='%23p' transform='rotate(180)'/%3E%3Cuse href='%23p' transform='rotate(240)'/%3E%3Cuse href='%23p' transform='rotate(300)'/%3E%3Ccircle r='5' fill='%23ffd23f' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* A soft painted lily in the corner of every card and panel. */
+.app[data-theme='lily'] :is(.card, .panel, .love-card) {
+  background-image: var(--lily-mark), linear-gradient(180deg, #fffdfe, #fff2f7);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right -18px bottom -18px, 0 0;
+  background-size: 96px 96px, 100% 100%;
+  border-color: rgba(242, 85, 154, 0.28);
+}
+.app[data-theme='lily'] .love-card {
+  background-image: var(--lily-mark), linear-gradient(180deg, #fff, #fff1f6);
+}
+/* The rail: a thin pink-gold rim, and a lily glow on the button that is open. */
+.app[data-theme='lily'] .actionbar {
+  border: 1px solid rgba(255, 214, 232, 0.9);
+  box-shadow: 0 14px 34px rgba(120, 30, 80, 0.22), inset 0 0 0 1px rgba(255, 210, 150, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.app[data-theme='lily'] .btn-round.is-on {
+  box-shadow: 0 0 0 3px rgba(242, 85, 154, 0.55), 0 6px 16px rgba(242, 85, 154, 0.35);
+}
+.app[data-theme='lily'] .toggle input:checked + .toggle-ui {
+  background: linear-gradient(135deg, #ff8ab8, #f2559a);
+}
+.app[data-theme='lily'] .toast {
+  border-color: rgba(255, 196, 220, 0.9);
+  box-shadow: 0 10px 26px rgba(120, 30, 80, 0.2);
+}
+
+/* Hidden heart note and love coral cards */
+.heart-big {
+  font-size: 46px;
+  line-height: 1;
+  margin-bottom: 4px;
+  animation: heart-pop 1.2s ease-in-out infinite;
+}
+@keyframes heart-pop {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.heart-note {
+  margin: 10px 4px 6px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #8a2a5a;
+  font-weight: 600;
+}
+.heart-note.is-special {
+  font-size: 20px;
+  color: #c2185b;
+}
+.heart-count {
+  margin: 8px 0 0;
+  font-weight: 700;
+  color: #b0306a;
+}
+.coral-card .love-count {
+  margin: 8px 0;
+}

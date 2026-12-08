@@ -133,6 +133,12 @@ export function SettingsPanel() {
         onChange={(v) => setSetting('infoCards', v)}
       />
       <Toggle
+        label="Lily theme 🌸"
+        desc="Asma's favourite flower everywhere: soft lily colours on the cards and buttons, and lily petals drifting through the water"
+        checked={settings.lilyTheme}
+        onChange={(v) => setSetting('lilyTheme', v)}
+      />
+      <Toggle
         label="Fish talk"
         desc="Little speech bubbles: hungry, sleepy, missing Asma and more"
         checked={settings.fishTalk}

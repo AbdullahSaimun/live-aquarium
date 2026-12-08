@@ -9,6 +9,8 @@ import StickerBook from './ui/StickerBook';
 import DecorPanel from './ui/DecorPanel';
 import SubControls from './ui/SubControls';
 import Postcard from './ui/Postcard';
+import HeartNote from './ui/HeartNote';
+import LoveCoralCard from './ui/LoveCoralCard';
 import SonarTags from './ui/SonarTags';
 import { setAmbient, unlockAmbient } from './audio/ambient';
 import AnniversaryButton from './ui/Anniversary';
@@ -93,9 +95,10 @@ export default function App() {
   useAmbient();
   const panel = useStore((s) => s.panel);
   const daylight = useStore((s) => s.daylight);
+  const lily = useStore((s) => s.settings.lilyTheme);
   const idle = useIdle(20000);
   return (
-    <div className="app" data-time={daylight} data-idle={idle && !panel ? '' : undefined}>
+    <div className="app" data-theme={lily ? 'lily' : undefined} data-time={daylight} data-idle={idle && !panel ? '' : undefined}>
       {/* Water colour layers behind the 3D scene, cross-faded for sunset and night. */}
       <div className="sky sky-sunset" aria-hidden="true" />
       <div className="sky sky-night" aria-hidden="true" />
@@ -111,6 +114,8 @@ export default function App() {
       <BirthdayButton />
       <HusbandCountdown />
       <DailyFlowerButton />
+      <HeartNote />
+      <LoveCoralCard />
       <FishCard />
       <CreatureCard />
       {panel === 'stickers' && <StickerBook />}

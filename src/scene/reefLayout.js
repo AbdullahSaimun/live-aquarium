@@ -52,6 +52,7 @@ export const ROCKS = [
 export const CLAM_SPOT = { x: -2.3, z: -1.7 };
 export const EEL_SPOT = { x: 0.45, z: -0.35 };
 export const AIR_STONE = { x: 2.9, z: -4.3 };
+export const LOVE_CORAL_SPOT = { x: 2.2, z: 1.55 }; // "our love coral": front right, on screen even on phones
 
 // Each decoration bought with pearls has its own spot: [x, z, keep-out radius, turn].
 export const DECOR_SPOTS = {
@@ -74,6 +75,7 @@ const HOME_SPOTS = [
   [CLAM_SPOT.x, CLAM_SPOT.z, 0.9],
   [EEL_SPOT.x, EEL_SPOT.z, 0.9],
   [AIR_STONE.x, AIR_STONE.z, 0.4],
+  [LOVE_CORAL_SPOT.x, LOVE_CORAL_SPOT.z, 0.8],
   ...Object.values(DECOR_SPOTS).map(([x, z, r]) => [x, z, r]),
 ];
 
