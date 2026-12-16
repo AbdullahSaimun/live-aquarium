@@ -135,6 +135,7 @@ function initialState() {
       infoCards: true,
       fishTalk: true,
       observeMode: false,
+      hungryFish: false, // off: fish never beg or starve, but still eat food you give them
       oceanSounds: true,
       music: false,
       volume: 0.6,
@@ -156,12 +157,15 @@ function initialState() {
   const now = Date.now();
   // In Observe mode time stands still for hunger, even while the app is closed.
   const awaySec = save.settings?.observeMode ? 0 : Math.max(0, (now - (save.savedAt || now)) / 1000);
+  // With hungry fish off, being away only empties tummies; nobody gets hungrier or weaker.
+  const hungerOn = !!save.settings?.hungryFish;
   const memorial = Array.isArray(save.memorial) ? save.memorial : [];
   const alive = [];
   const lost = [];
   for (const f of save.fish.map(sanitizeFish).filter(Boolean).slice(0, MAX_FISH)) {
     f.fullness = Math.max(0, f.fullness - awaySec * FULL_DECAY);
-    const hunger = f.hunger + awaySec * OFFLINE_HUNGER_RATE;
+    const hunger = hungerOn ? f.hunger + awaySec * OFFLINE_HUNGER_RATE : 0;
+    if (!hungerOn) f.health = Math.max(f.health, 0.6);
     if (hunger > 1) f.health -= ((hunger - 1) / OFFLINE_HUNGER_RATE) * OFFLINE_HEALTH_DRAIN;
     f.hunger = Math.min(1, hunger);
     if (f.health <= 0) {
@@ -205,6 +209,7 @@ function initialState() {
 const state = initialState();
 // Start in the right light, so a night visit doesn't fade in from daytime.
 world.observe = !!state.settings.observeMode;
+world.hungerOn = !!state.settings.hungryFish;
 state.daylight = phaseFor(state.settings.tankTime);
 world.light = world.lightTarget = PHASE_LIGHT[state.daylight].light;
 world.dusk = world.duskTarget = PHASE_LIGHT[state.daylight].dusk;
@@ -503,6 +508,7 @@ export function setSetting(key, value) {
   state.settings = { ...state.settings, [key]: value };
   if (key === 'sharkVisits' && !value) sendSharkAway(true);
   if (key === 'tankTime') tickDaylight();
+  if (key === 'hungryFish') world.hungerOn = !!value;
   if (key === 'observeMode') {
     world.observe = !!value;
     world.asma.missing = false;
@@ -663,7 +669,7 @@ export function petFish(fish) {
       rtNow.sleeping = 0;
     } else if ((fish.personality === 'greedy' && r < 0.6) || r < 0.3) {
       rtNow.loop = LOOP_TIME; // a cheeky somersault
-      if (fish.personality === 'greedy' && fish.fullness < 0.95) rtNow.emoteOverride = { type: 'hungry', time: 2 };
+      if (fish.personality === 'greedy' && world.hungerOn && fish.fullness < 0.95) rtNow.emoteOverride = { type: 'hungry', time: 2 };
     } else rtNow.flip = FLIP_TIME; // a happy barrel roll
     rtNow.look.set(rtNow.pos.x * 0.5, rtNow.pos.y, 12); // glance out at whoever tapped
     rtNow.lookTime = 1.5;
@@ -1409,8 +1415,15 @@ export function tickStats(dt) {
   const weakened = [];
   for (const f of state.settings.observeMode ? [] : [...state.fish]) {
     const appetite = PERSONALITIES[f.personality]?.appetite ?? 1;
+    f.fullness = Math.max(0, f.fullness - dt * FULL_DECAY); // tummies still empty, so food is welcome
+    if (!world.hungerOn) {
+      // Hungry fish off: no begging, no starving; they just live and eat when food comes.
+      f.hunger = Math.max(0, f.hunger - dt * HUNGER_RATE * 2);
+      f.health = Math.min(1, f.health + dt * HEALTH_REGEN);
+      f.warned = false;
+      continue;
+    }
     f.hunger = Math.min(1, f.hunger + dt * HUNGER_RATE * appetite);
-    f.fullness = Math.max(0, f.fullness - dt * FULL_DECAY);
     if (f.hunger >= 1) f.health = Math.max(0, f.health - dt * HEALTH_DRAIN);
     else f.health = Math.min(1, f.health + dt * HEALTH_REGEN);
 

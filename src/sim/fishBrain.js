@@ -83,8 +83,8 @@ function pickWanderTarget(rt, fish, mood) {
     // Come up to the "glass" and beg, near where the fish already is.
     const y = mood === 'weak' ? rand(-1.8, -0.8) : rand(-0.6, 1.2);
     t.set(THREE.MathUtils.clamp(rt.pos.x + rand(-1.5, 1.5), b.minX, b.maxX), y, b.maxZ);
-  } else if (mood === 'curious' && world.observe) {
-    // Just watching: go and inspect something on the reef instead of the glass.
+  } else if (mood === 'curious' && (world.observe || !world.hungerOn)) {
+    // Free-living fish: go and inspect something on the reef instead of coming to the glass.
     inspectSomething(rt, b);
   } else if (mood === 'curious') {
     t.set(rand(-2, 2) * Math.min(1, b.maxX / 4), rand(-0.3, 1), b.maxZ);
@@ -251,10 +251,10 @@ export function updateFish(fish, rt, dt, mates) {
 
   let mood = 'happy';
   if (rt.sleeping > 0) mood = 'sleepy';
-  else if (fish.health < 0.5 && !seeking && !world.observe) mood = 'weak';
+  else if (fish.health < 0.5 && !seeking && !world.observe && world.hungerOn) mood = 'weak';
   else if (seeking) mood = 'hungry';
   else if (withAsma) mood = 'playing';
-  else if (fish.hunger > 0.65 && !world.observe) mood = 'hungry';
+  else if (fish.hunger > 0.65 && !world.observe && world.hungerOn) mood = 'hungry';
   else if (missing) mood = 'missing';
   else if (rt.curious > 0) mood = 'curious';
   if (rt.happyTimer > 0) mood = 'happy';
@@ -425,7 +425,7 @@ export function updateFish(fish, rt, dt, mates) {
 
   desired.subVectors(goal, rt.pos);
   const distToGoal = desired.length();
-  const atGlass = !seeking && !world.observe && (mood === 'hungry' || mood === 'curious' || mood === 'weak' || mood === 'missing') && distToGoal < 1;
+  const atGlass = !seeking && !world.observe && (mood === 'hungry' || mood === 'weak' || mood === 'missing' || (mood === 'curious' && world.hungerOn)) && distToGoal < 1;
   if (mood === 'fainted') {
     // Dazed: drift slowly down, barely moving.
     desired.set(Math.sin(world.time * 0.8 + rt.tailPhase) * 0.05, -0.3, 0);

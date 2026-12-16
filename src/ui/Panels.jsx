@@ -145,6 +145,12 @@ export function SettingsPanel() {
         onChange={(v) => setSetting('fishTalk', v)}
       />
       <Toggle
+        label="Hungry fish 🍤"
+        desc="Fish get hungry, beg for food at the glass and grow weak if not fed. Off: they swim freely like in the ocean and still eat any food you give"
+        checked={settings.hungryFish}
+        onChange={(v) => setSetting('hungryFish', v)}
+      />
+      <Toggle
         label="Observe mode 👀"
         desc="Just watch: fish swim freely and never ask for food, hunger pauses, buttons and names tuck away. Tap the water to make them flinch"
         checked={settings.observeMode}
