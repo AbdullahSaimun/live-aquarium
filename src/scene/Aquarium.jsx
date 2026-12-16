@@ -7,6 +7,7 @@ import Seabed from './Seabed';
 import DepthLayers from './DepthLayers';
 import TouchRipples from './TouchRipples';
 import Lantern from './Lantern';
+import Goby from './Goby';
 import Coral from './Coral';
 import Plants from './Plants';
 import Bubbles from './Bubbles';
@@ -167,6 +168,7 @@ export default function Aquarium() {
       <DepthLayers />
       <TouchRipples />
       <Lantern />
+      <Goby />
       <Seabed />
       <Rocks />
       <Decorations calm={calm} />

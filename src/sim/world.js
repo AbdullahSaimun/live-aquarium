@@ -48,6 +48,8 @@ export const world = {
   // Recent taps seen from the surface: [x, z, time, strength], spreading as rings of light.
   surfaceTaps: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -100, 0)),
   surfaceTapNext: 0,
+  // A sand goby peeking out of its burrow after a tap on the sand.
+  sandPeek: { x: 0, z: 0, time: -Infinity },
   // A paper lantern you can light at night; the fish come and swim round its glow.
   lantern: { on: false, glow: 0, pos: new THREE.Vector3(0.4, 0.2, 0.3) },
   startle: { pos: new THREE.Vector3(), time: -Infinity }, // a tap in the water (Observe mode)

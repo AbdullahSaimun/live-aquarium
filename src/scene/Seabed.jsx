@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { world } from '../sim/world';
-import { ROCKS, SAND_DROP, SAND_Z, sandRelief, reefTime, reefLight, reefSun, reefFinger } from './reefLayout';
+import { ROCKS, SAND_DROP, SAND_Z, sandRelief, reefTime, reefLight, reefSun, reefFinger, isClear } from './reefLayout';
 import { queueEffect } from '../sim/world';
 
 const sandVertex = /* glsl */ `
@@ -235,6 +235,14 @@ export default function Seabed() {
         onClick={(e) => {
           if (e.delta > 10 || e.point.z < -6) return;
           queueEffect('sand', e.point, 14); // a soft puff of sand where the seabed is touched
+          // Now and then a goby peeks out of its burrow right there (never twice at once).
+          const peek = world.sandPeek;
+          const busy = world.time - peek.time < 4.5;
+          if (!busy && e.point.z > -3.5 && isClear(e.point.x, e.point.z, 0.15) && Math.random() < (world.time - peek.time > 25 ? 0.8 : 0.4)) {
+            peek.x = e.point.x;
+            peek.z = e.point.z;
+            peek.time = world.time + 0.35; // just after the sand settles
+          }
         }}
       />
       {RAYS.map(([x, z, rot, w], i) => (
