@@ -2,6 +2,24 @@ import { useLayoutEffect, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { world } from '../sim/world';
+import { sfx } from '../state/store';
+
+// How shut a touched polyp is right now: folds in quickly, then opens again over a few seconds.
+function closedness(x, z) {
+  const t = world.reefTouch;
+  if (Math.hypot(t.x - x, t.z - z) > 0.6) return 0;
+  const since = world.time - t.time;
+  if (since < 0) return 0;
+  return since < 0.25 ? since / 0.25 : Math.max(0, 1 - (since - 1.2) / 3);
+}
+
+export function touchReef(x, z) {
+  const t = world.reefTouch;
+  t.x = x;
+  t.z = z;
+  t.time = world.time;
+  sfx('squeak');
+}
 
 const FLOOR = world.floorY;
 
@@ -91,6 +109,7 @@ function Branch({ geo, mat, depth, len, tilt }) {
 
 function Anemone({ geos, mats, position }) {
   const tentacles = useRef([]);
+  const shut = useRef(0);
   const items = useMemo(
     () =>
       Array.from({ length: 18 }, (_, i) => {
@@ -105,12 +124,25 @@ function Anemone({ geos, mats, position }) {
     tentacles.current.forEach((g, i) => {
       if (!g) return;
       const it = items[i];
-      g.rotation.x = Math.sin(it.a) * 0.4 + Math.sin(t * 1.4 + it.phase) * 0.18;
-      g.rotation.z = -Math.cos(it.a) * 0.4 + Math.cos(t * 1.1 + it.phase) * 0.18;
+      // Touched: the tentacles fold in over the middle and shrink, then slowly open again.
+      const k = shut.current;
+      const open = 1 - k * 1.9;
+      g.rotation.x = (Math.sin(it.a) * 0.4 + Math.sin(t * 1.4 + it.phase) * 0.18 * (1 - k)) * open;
+      g.rotation.z = (-Math.cos(it.a) * 0.4 + Math.cos(t * 1.1 + it.phase) * 0.18 * (1 - k)) * open;
+      g.scale.y = 1 - k * 0.5;
     });
   });
+  useFrame(() => {
+    shut.current = closedness(position[0], position[2]);
+  });
   return (
-    <group position={position}>
+    <group
+      position={position}
+      onClick={(e) => {
+        e.stopPropagation();
+        touchReef(position[0], position[2]);
+      }}
+    >
       <mesh geometry={geos.blob} material={mats.anemone} scale={[0.6, 0.3, 0.6]} />
       {items.map((it, i) => (
         <group key={i} position={[it.x, 0.15, it.z]} ref={(el) => (tentacles.current[i] = el)}>
@@ -190,6 +222,14 @@ function FingerCoral({ geos, mat, position, scale = 1, calm }) {
 }
 
 function TubeCluster({ geos, mats, position }) {
+  // Touch the tube worms and their feathery tops pull down into the tubes, then creep back out.
+  const rims = useRef([]);
+  useFrame(() => {
+    const k = closedness(position[0], position[2]);
+    rims.current.forEach((r) => {
+      if (r) r.scale.setScalar(Math.max(0.05, 1 - k));
+    });
+  });
   const tubes = [
     [0, 1.2, 0],
     [0.3, 0.9, 0.15],
@@ -198,11 +238,17 @@ function TubeCluster({ geos, mats, position }) {
     [-0.15, 1.0, -0.22],
   ];
   return (
-    <group position={position}>
+    <group
+      position={position}
+      onClick={(e) => {
+        e.stopPropagation();
+        touchReef(position[0], position[2]);
+      }}
+    >
       {tubes.map(([x, h, z], i) => (
         <group key={i} position={[x, 0, z]} rotation={[x * 0.4, 0, -x * 0.5]}>
           <mesh geometry={geos.tube} material={mats.tube} position={[0, h / 2, 0]} scale={[1, h, 1]} />
-          <mesh geometry={geos.rim} material={mats.tubeRim} position={[0, h, 0]} rotation={[Math.PI / 2, 0, 0]} />
+          <mesh ref={(el) => (rims.current[i] = el)} geometry={geos.rim} material={mats.tubeRim} position={[0, h, 0]} rotation={[Math.PI / 2, 0, 0]} />
         </group>
       ))}
     </group>

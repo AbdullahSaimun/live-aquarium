@@ -15,6 +15,9 @@ export default function WaterTap() {
     e.stopPropagation();
     if (e.ray.intersectPlane(dropPlane, point)) {
       queueEffect('ripples', point, 1); // a ring of light where the water was touched
+      // ...and rings on the surface above it, strongest when the tap is near the top.
+      const slot = world.surfaceTaps[world.surfaceTapNext++ % world.surfaceTaps.length];
+      slot.set(point.x, point.z - 1.5, world.time, 0.35 + 0.65 * Math.min(1, Math.max(0, (point.y + 0.5) / 3)));
       tapWater(point);
     }
   };

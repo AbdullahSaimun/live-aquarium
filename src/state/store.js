@@ -123,6 +123,7 @@ function initialState() {
     selectedId: null,
     panel: null,
     toasts: [],
+    lanternOn: false,
     settings: {
       showNames: false, // names show on the tapped fish; a setting brings them all back
       calmUi: true, // the buttons fade after a few quiet seconds
@@ -615,9 +616,15 @@ export function feed() {
   const count = Math.min(5, hungryFish.length + 2);
   const { minX, maxX } = world.bounds;
   const center = minX + Math.random() * (maxX - minX);
+  // Food drifts down one flake after another, like a little snowfall from the surface.
   for (let i = 0; i < count; i++) {
     const x = Math.max(minX, Math.min(maxX, center + (Math.random() - 0.5) * 3));
-    spawnPellet(x, -1.5 + Math.random() * 3);
+    const z = -1.5 + Math.random() * 3;
+    setTimeout(() => {
+      spawnPellet(x, z);
+      const slot = world.surfaceTaps[world.surfaceTapNext++ % world.surfaceTaps.length];
+      slot.set(x, z - 1.5, world.time, 0.45); // each flake dimples the surface
+    }, i * 170 + Math.random() * 90);
   }
   sfx('plop');
 }
@@ -1430,6 +1437,19 @@ function tickDaylight() {
 }
 
 // Tapping the sun/moon badge steps through the looks; Settings can hand it back to the clock.
+// Light or put out the night lantern. It only glows when the tank is dark.
+export function toggleLantern() {
+  const l = world.lantern;
+  l.on = !l.on;
+  if (l.on) {
+    const { minX, maxX } = world.bounds;
+    l.pos.set(minX + (maxX - minX) * (0.35 + Math.random() * 0.3), 0.1 + Math.random() * 0.6, 0.2);
+  }
+  state.lanternOn = l.on;
+  sfx(l.on ? 'chime' : 'plop');
+  emit();
+}
+
 export function cycleTankTime() {
   const order = ['day', 'sunset', 'night'];
   setSetting('tankTime', order[(order.indexOf(state.daylight) + 1) % order.length]);

@@ -43,6 +43,13 @@ export const world = {
     spawnTreasure: 0,
   },
   shake: 0, // camera shake from blasts, eases back to 0
+  // An anemone or tube-worm patch that was just touched: it folds shut and clownfish dart home.
+  reefTouch: { x: 0, z: -40, time: -Infinity },
+  // Recent taps seen from the surface: [x, z, time, strength], spreading as rings of light.
+  surfaceTaps: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -100, 0)),
+  surfaceTapNext: 0,
+  // A paper lantern you can light at night; the fish come and swim round its glow.
+  lantern: { on: false, glow: 0, pos: new THREE.Vector3(0.4, 0.2, 0.3) },
   startle: { pos: new THREE.Vector3(), time: -Infinity }, // a tap in the water (Observe mode)
   finger: { pos: new THREE.Vector3(), time: -Infinity, speed: 0 }, // pointer moving through the water
   clamPearl: false, // a pearl is shining inside the giant clam

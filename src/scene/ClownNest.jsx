@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { world, queueEffect } from '../sim/world';
 import { useStore, sfx } from '../state/store';
 import { tmpObj, seeded } from './reefLayout';
+import { touchReef } from './Coral';
 import { part, eyes, SPHERE, CONE_Z } from './WildFish';
 
 const FLOOR = world.floorY;
@@ -132,6 +133,7 @@ export default function ClownNest() {
   const onTapBaby = (e) => {
     e.stopPropagation();
     sfx('giggle');
+    touchReef(ANEMONE.x, ANEMONE.z); // the anemone folds shut too
     queueEffect('hearts', ANEMONE.clone().setY(ANEMONE.y + 0.4), 3);
   };
 

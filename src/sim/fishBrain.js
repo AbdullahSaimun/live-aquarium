@@ -90,6 +90,17 @@ function pickWanderTarget(rt, fish, mood) {
   const t = rt.target;
   rt.anemone = false;
   rt.resting = false;
+  const lamp = world.lantern;
+  if (lamp.glow > 0.4 && mood !== 'scared' && Math.random() < 0.7) {
+    // The night lantern: drift slowly round its warm glow, like fish under a dock light.
+    const a = Math.random() * Math.PI * 2;
+    const r = rand(0.7, 1.6);
+    t.set(lamp.pos.x + Math.cos(a) * r, lamp.pos.y + rand(-0.5, 0.5), lamp.pos.z + Math.sin(a) * r * 0.6);
+    rt.look.copy(lamp.pos);
+    rt.lookTime = 3;
+    rt.retarget = rand(3, 6) / rt.tempo;
+    return;
+  }
   if (mood === 'sleepy' && world.light < 0.4) {
     // Night: tuck in beside the coral to sleep, like real reef fish.
     const beds = CORAL_BEDS.filter(([x]) => x > b.minX + 0.4 && x < b.maxX - 0.4);
@@ -237,7 +248,7 @@ export function updateFish(fish, rt, dt, mates) {
     rt.nextSleep -= dt * persona.sleepiness * (1 + (1 - world.light) * 1.5);
     if (rt.nextSleep <= 0) {
       rt.nextSleep = rand(70, 140);
-      if (fish.hunger < 0.6 && fish.health > 0.5 && !food) {
+      if (fish.hunger < 0.6 && fish.health > 0.5 && !food && world.lantern.glow < 0.4) {
         rt.sleeping = rand(10, 16) * (1 + (1 - world.light) * 3); // long sleeps at night
         rt.retarget = 0;
       }
@@ -300,6 +311,22 @@ export function updateFish(fish, rt, dt, mates) {
   } else if (!wantsFood && food && food.dist < 2.2 && rt.fullNotice <= 0) {
     rt.fullNotice = 7;
     rt.emoteOverride = { type: 'full', time: 2.5 };
+  }
+
+  // An anemone was touched: a clownfish nearby dashes home to it, the way they do when worried.
+  const rf = world.reefTouch;
+  if (fish.species === 'clownfish' && rf.time > (rt.reefSeen ?? -Infinity) && world.time - rf.time < 0.3) {
+    rt.reefSeen = rf.time;
+    const home = ANEMONES.find(([x, z]) => Math.hypot(x - rf.x, z - rf.z) < 0.6);
+    if (home && Math.hypot(rt.pos.x - home[0], rt.pos.z - home[1]) < 6 && !panicking) {
+      rt.target.set(home[0], world.floorY + 0.85, home[1]);
+      rt.anemone = true;
+      rt.hover = 0;
+      rt.following = 0;
+      rt.retarget = 6;
+      rt.stroke = 0.8;
+      rt.bursting = true;
+    }
   }
 
   // A tap in the water close by: a quick C-shaped flinch away, then calm again.

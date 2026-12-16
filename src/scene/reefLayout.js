@@ -67,6 +67,21 @@ export const DECOR_SPOTS = {
   shipwreck: [0.0, -9.1, 2.4, 0.25],
 };
 
+// The open sandy stage in the middle front, where the pet fish swim: scattered bits stay sparse here.
+export const inStage = (x, z) => (x / 2.4) ** 2 + ((z - 0.4) / 1.9) ** 2 < 1;
+
+// Rubble, shells and pebbles gather in loose clusters on the left and right thirds, as on a real reef.
+const CLUSTERS = [
+  [-5.2, -1.2, 2.2],
+  [-3.0, 1.4, 1.4],
+  [4.6, -0.8, 2.2],
+  [3.2, 1.6, 1.3],
+  [-1.6, -4.2, 1.8],
+  [2.4, -4.6, 1.8],
+];
+/** 0..1: how much a spot belongs to a cluster (1 at a centre, 0 in the open). */
+export const clusterWeight = (x, z) => Math.max(0, ...CLUSTERS.map(([cx, cz, r]) => 1 - Math.hypot(x - cx, (z - cz) * 1.3) / r));
+
 // Homes of creatures and decorations: plants may grow right up to rocks, but never here.
 const HOME_SPOTS = [
   [-4.4, 0.6, 1.2], // treasure chest

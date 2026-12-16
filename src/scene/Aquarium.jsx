@@ -6,6 +6,7 @@ import { world } from '../sim/world';
 import Seabed from './Seabed';
 import DepthLayers from './DepthLayers';
 import TouchRipples from './TouchRipples';
+import Lantern from './Lantern';
 import Coral from './Coral';
 import Plants from './Plants';
 import Bubbles from './Bubbles';
@@ -165,6 +166,7 @@ export default function Aquarium() {
       <WaterTap />
       <DepthLayers />
       <TouchRipples />
+      <Lantern />
       <Seabed />
       <Rocks />
       <Decorations calm={calm} />

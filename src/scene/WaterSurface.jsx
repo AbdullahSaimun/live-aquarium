@@ -17,6 +17,7 @@ const fragment = /* glsl */ `
   uniform float uLight;
   uniform float uDusk;
   uniform float uRain;
+  uniform vec4 uTaps[4];
   varying vec2 vXZ;
   float rHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
   // One raindrop per cell, each landing at its own moment: a ring that spreads and fades.
@@ -45,6 +46,16 @@ const fragment = /* glsl */ `
     float fade = smoothstep(-14.0, -6.0, vXZ.y) * (1.0 - smoothstep(1.5, 6.0, vXZ.y)) * (1.0 - smoothstep(12.0, 20.0, abs(vXZ.x)));
     float rain = uRain > 0.01 ? (drops(vXZ * 1.4, uTime) + drops(vXZ * 2.3 + 5.0, uTime * 1.2)) * uRain : 0.0;
     c = c * (1.0 - uRain * 0.6) + rain * 1.4; // rain breaks up the sun lines into rings
+    // A touch sends soft rings across the surface, like a finger dipped into a pond.
+    for (int i = 0; i < 4; i++) {
+      float age = uTime - uTaps[i].z;
+      if (age < 0.0 || age > 4.0) continue;
+      float d = length(vXZ - uTaps[i].xy);
+      float r = age * 2.0;
+      float ring = 1.0 - smoothstep(0.0, 0.22 + age * 0.05, abs(d - r));
+      float inner = 1.0 - smoothstep(0.0, 0.16, abs(d - r * 0.62));
+      c += (ring + inner * 0.5) * exp(-age * 1.1) * uTaps[i].w;
+    }
     float a = (0.1 + c * 0.55) * fade * (0.35 + 0.65 * uLight);
     gl_FragColor = vec4(col, a);
   }
@@ -62,7 +73,7 @@ export default function WaterSurface() {
       new THREE.ShaderMaterial({
         vertexShader: vertex,
         fragmentShader: fragment,
-        uniforms: { uTime: { value: 0 }, uLight: { value: 1 }, uDusk: { value: 0 }, uRain: { value: 0 } },
+        uniforms: { uTime: { value: 0 }, uLight: { value: 1 }, uDusk: { value: 0 }, uRain: { value: 0 }, uTaps: { value: world.surfaceTaps } },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useStore, feed, openPanel, selectFish, cycleTankTime, sfx, setSetting, toggleSubmarine } from '../state/store';
+import { useStore, feed, openPanel, selectFish, cycleTankTime, sfx, setSetting, toggleSubmarine, toggleLantern } from '../state/store';
 import { world } from '../sim/world';
 import { PHASE_ICON } from '../state/daylight';
 import { MOODS } from '../data/species';
@@ -17,7 +17,7 @@ function Roster() {
   useEffect(() => {
     if (!open) return undefined;
     const away = (e) => {
-      if (!wrap.current?.contains(e.target)) setOpen(false);
+      if (!(e.target instanceof Node) || !wrap.current?.contains(e.target)) setOpen(false);
     };
     window.addEventListener('pointerdown', away);
     return () => window.removeEventListener('pointerdown', away);
@@ -108,6 +108,9 @@ function Rail() {
   // Explore stays open while the submarine is out, so its button is at hand.
   const [moreState, setMore] = useState(false);
   const moreOpen = moreState || subOn;
+  // The lantern is a night thing: it appears in Explore once the tank is dark.
+  const dark = useStore((s) => s.daylight === 'night');
+  const lanternOn = useStore((s) => s.lanternOn);
   const observe = useStore((s) => s.settings.observeMode);
   const tucked = tuckedPref || observe;
   const nav = useRef(null);
@@ -188,6 +191,18 @@ function Rail() {
             {round('facts', '💡', 'Facts')}
             <Fragment key={flash || 0}>{round('stickers', '📖', 'Stickers', flash ? ' is-new' : '')}</Fragment>
             {round('memories', '🌈', 'Memories')}
+            {dark && (
+              <button
+                className={`btn btn-round btn-lantern${lanternOn ? ' is-on' : ''}`}
+                onClick={toggleLantern}
+                aria-pressed={lanternOn}
+                aria-label={lanternOn ? 'Put out the lantern' : 'Light a lantern for the fish'}
+                title="Lantern"
+              >
+                <span className="btn-emoji">🏮</span>
+                <span className="btn-label">Lantern</span>
+              </button>
+            )}
           </div>
         )}
         {round('settings', '⚙️', 'Settings')}

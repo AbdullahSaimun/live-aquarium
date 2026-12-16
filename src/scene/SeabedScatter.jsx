@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { isClear, sandY, seeded, tmpObj, tmpColor } from './reefLayout';
+import { isClear, inStage, clusterWeight, sandY, seeded, tmpObj, tmpColor } from './reefLayout';
 
 const PEBBLE_COLORS = ['#9b8f84', '#b4a898', '#7f7a74', '#c9bfb0', '#8d8172', '#a7988a'];
 const SHELL_COLORS = ['#fff3e3', '#ffd9c7', '#f5c6a8', '#fce8f0', '#e9d7c1'];
@@ -11,10 +11,14 @@ function spots(count, seed, { xMax = 9.5, zMin = -6.5, zMax = 2.6, pad = 0.1 } =
   const rnd = seeded(seed);
   const out = [];
   let tries = 0;
-  while (out.length < count && tries++ < count * 40) {
+  while (out.length < count && tries++ < count * 80) {
     const x = (rnd() * 2 - 1) * xMax;
     const z = zMin + rnd() * (zMax - zMin);
-    if (isClear(x, z, pad)) out.push({ x, z, r: rnd(), r2: rnd(), r3: rnd() });
+    if (!isClear(x, z, pad)) continue;
+    // Few bits on the open centre stage, more where the clusters gather.
+    const keep = inStage(x, z) ? 0.12 : 0.35 + 0.65 * clusterWeight(x, z);
+    if (rnd() > keep) continue;
+    out.push({ x, z, r: rnd(), r2: rnd(), r3: rnd() });
   }
   return out;
 }
