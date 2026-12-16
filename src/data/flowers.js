@@ -223,6 +223,9 @@ export function flowerForDay(date = new Date()) {
 
 // The bouquet on her birthday: eight different lilies.
 export const BOUQUET = ['stargazer', 'casablanca', 'tiger', 'easter', 'asiaticYellow', 'sorbonne', 'madonna', 'blackout'].map(lilyById);
+// A florist's companions tucked between the lilies: red roses, soft peonies, an orchid, a tulip,
+// and little sprigs of jasmine and forget-me-nots.
+export const BOUQUET_EXTRAS = ['rose', 'rose', 'peony', 'peony', 'rose', 'rose', 'orchid', 'tulip', 'forgetmenot', 'beli'].map(flowerById);
 
 // ---------- the vase: every flower she has received, kept on this device ----------
 const KEY = 'my-little-ocean:flowers';

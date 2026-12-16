@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { readVase, lilyById, flowerById, fromKey, flowerForDay, BOUQUET } from '../data/flowers';
+import { readVase, lilyById, flowerById, fromKey, flowerForDay, BOUQUET, BOUQUET_EXTRAS } from '../data/flowers';
 import { formatDate } from '../data/love';
 import { bnNumber } from '../data/birthday';
 import { FlowerHead, LilyHead } from './flowers/Painted';
@@ -51,7 +51,7 @@ export default function FlowerVase({ lang, onClose }) {
   const bn = lang === 'bn';
   const entries = vase.entries;
   const lilyKinds = new Set(entries.map((e) => e.lily)).size;
-  const total = entries.length * 2 + vase.bouquets.length * BOUQUET.length;
+  const total = entries.length * 2 + vase.bouquets.length * (BOUQUET.length + BOUQUET_EXTRAS.length);
   const items = [
     ...vase.bouquets.map((b) => ({ ...b, bouquet: true })),
     ...entries,
@@ -73,6 +73,9 @@ export default function FlowerVase({ lang, onClose }) {
               <div className="vase-bouquet">
                 {BOUQUET.map((l) => (
                   <Mini key={l.id} def={l} size={64} />
+                ))}
+                {[BOUQUET_EXTRAS[0], BOUQUET_EXTRAS[2], BOUQUET_EXTRAS[6], BOUQUET_EXTRAS[7]].map((f, i) => (
+                  <Mini key={`x${i}`} def={f} size={52} />
                 ))}
                 <p className={bn ? 'bn' : ''}>{bn ? `${bnNumber(open.age)} বছরের জন্মদিনের লিলির তোড়া 🎂` : `Your ${open.age}th birthday lily bouquet 🎂`}</p>
               </div>
