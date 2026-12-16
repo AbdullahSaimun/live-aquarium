@@ -5,12 +5,14 @@ import { useCursor } from '@react-three/drei';
 import { SPECIES } from '../data/species';
 import { world, removePellet, queueEffect } from '../sim/world';
 import { createRuntime, updateFish, fishScale } from '../sim/fishBrain';
-import { eatPellet, petFish, FLIP_TIME } from '../state/store';
+import { eatPellet, petFish, FLIP_TIME, LOOP_TIME } from '../state/store';
 import { labelEls, bumpLabels } from '../state/labels';
 import { sphereGeo, hitMat, createFishMaterials, applyPalette, disposeFishMaterials } from './fishParts';
 import FishModel from './FishModel';
 
 const screen = new THREE.Vector3();
+const local = new THREE.Vector3();
+const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 
 export default function Fish({ fish }) {
   const def = SPECIES[fish.species];
@@ -63,7 +65,13 @@ export default function Fish({ fish }) {
     if (rt.flip > 0) {
       rt.flip = Math.max(0, rt.flip - dt);
       const k = 1 - rt.flip / FLIP_TIME;
-      roll = (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2) * Math.PI * 2;
+      roll = ease(k) * Math.PI * 2;
+    }
+    // Somersault after a tap: a quick vertical loop.
+    let loop = 0;
+    if (rt.loop > 0) {
+      rt.loop = Math.max(0, rt.loop - dt);
+      loop = -ease(1 - rt.loop / LOOP_TIME) * Math.PI * 2;
     }
     // A fainted fish rolls belly-up, wobbling a little, until it comes round.
     roll += rt.faint * (Math.PI * 0.85 + Math.sin(t * 2 + rt.tailPhase) * 0.15);
@@ -76,17 +84,29 @@ export default function Fish({ fish }) {
     rt.glance += (glance - rt.glance) * Math.min(1, dt * 3);
     // The head leads into a turn, the body follows.
     const lead = THREE.MathUtils.clamp(rt.turnRate * 0.12, -0.25, 0.25);
-    g.rotation.set(rt.pitch, rt.yaw + lead + rt.glance, roll + rt.bank + Math.sin(t * 13 + rt.tailPhase) * 0.22 * rt.wiggle, 'YXZ');
+    g.rotation.set(rt.pitch + loop, rt.yaw + lead + rt.glance, roll + rt.bank + Math.sin(t * 13 + rt.tailPhase) * 0.22 * rt.wiggle, 'YXZ');
     g.position.y = Math.abs(Math.sin(t * 7)) * 0.15 * rt.wiggle * (rt.happyTimer > 0 ? 1 : 0.3);
+    // Whole-body wave: the shader needs this fish's space and how hard it is swimming.
+    g.updateWorldMatrix(true, false);
+    mats.swim.inv.value.copy(g.matrixWorld).invert();
+    const drive = Math.min(1, rt.thrust * 0.8 + rt.vel.length() / 3);
+    const flinch = rt.startle > 0 ? 0.45 : 0;
+    const bz = def.body[2];
+    const curve = THREE.MathUtils.clamp(rt.turnRate * 0.1 + (rt.startle > 0 ? rt.flinchSide * 0.5 : 0), -0.5, 0.5);
+    rt.curve = (rt.curve || 0) + (curve - (rt.curve || 0)) * Math.min(1, dt * 8);
+    mats.swim.wave.value.set(
+      rt.tailPhase - 0.6,
+      bz * (0.035 + drive * 0.1 + rt.wiggle * 0.05 + flinch * 0.1),
+      bz * rt.curve,
+      bz,
+    );
 
     const p = parts.current;
     if (p) {
       const sway = Math.sin(rt.tailPhase);
       // The faster it swims, the wider the tail sweeps; the body bends the other way in an S.
-      const drive = Math.min(1, rt.thrust * 0.8 + rt.vel.length() / 3);
-      const flinch = rt.startle > 0 ? 0.45 : 0;
-      p.tail.current.rotation.y = sway * (0.1 + drive * 0.42 + rt.wiggle * 0.25 + flinch);
-      p.body.current.rotation.y = -sway * (0.03 + drive * 0.08 + flinch * 0.3);
+      p.tail.current.rotation.y = sway * (0.1 + drive * 0.36 + rt.wiggle * 0.25 + flinch);
+      p.body.current.rotation.y = -sway * (0.015 + drive * 0.04 + flinch * 0.15);
       // Pectoral fins scull quickly while hovering and tuck in during a fast burst.
       const scull = rt.hover > 0 ? 1 : 1 - drive * 0.6;
       const flap = Math.sin(t * (rt.hover > 0 ? 9 : 5) * rt.tempo + rt.tailPhase * 0.3) * 0.35 * scull;
@@ -105,9 +125,36 @@ export default function Fish({ fish }) {
         p.spikes.current.children.forEach((m) => m.scale.setScalar(Math.max(0.001, rt.puff)));
       }
       p.hat.current.visible = world.party;
-      const eyeY = 1 - rt.squint * 0.8;
+      // Blinks now and then, a little faster when excited.
+      rt.nextBlink = (rt.nextBlink ?? 2 + Math.random() * 4) - dt * (rt.happyTimer > 0 ? 2 : 1);
+      if (rt.nextBlink <= 0) {
+        rt.nextBlink = 2.5 + Math.random() * 5;
+        rt.blink = Math.random() < 0.2 ? 0.42 : 0.16; // sometimes a double blink
+      }
+      rt.blink = Math.max(0, (rt.blink || 0) - dt);
+      const bk = rt.blink > 0.26 ? (rt.blink - 0.26) / 0.16 : rt.blink < 0.16 ? rt.blink / 0.16 : 0;
+      const shut = Math.sin(Math.min(1, bk) * Math.PI);
+      const eyeY = Math.max(0.08, (1 - rt.squint * 0.8) * (1 - shut * 0.92));
       p.eyeL.current.scale.y = eyeY;
       p.eyeR.current.scale.y = eyeY;
+      // Eyes follow what the fish is looking at; otherwise small darting glances.
+      rt.nextSaccade = (rt.nextSaccade ?? 1) - dt;
+      if (rt.nextSaccade <= 0) {
+        rt.nextSaccade = 0.6 + Math.random() * 2.2;
+        rt.saccade = (Math.random() - 0.5) * 0.7;
+      }
+      let eyeYaw = rt.saccade || 0;
+      let eyePitch = 0;
+      if (rt.lookTime > 0) {
+        local.copy(rt.look);
+        g.worldToLocal(local);
+        eyeYaw = THREE.MathUtils.clamp(Math.atan2(local.x, Math.max(0.2, local.z)), -0.6, 0.6);
+        eyePitch = THREE.MathUtils.clamp(-Math.atan2(local.y, Math.max(0.3, Math.abs(local.z))), -0.4, 0.4);
+      }
+      rt.eyeYaw = (rt.eyeYaw || 0) + (eyeYaw - (rt.eyeYaw || 0)) * Math.min(1, dt * 14);
+      rt.eyePitch = (rt.eyePitch || 0) + (eyePitch - (rt.eyePitch || 0)) * Math.min(1, dt * 10);
+      p.eyeL.current.rotation.set(rt.eyePitch, rt.eyeYaw, 0);
+      p.eyeR.current.rotation.set(rt.eyePitch, rt.eyeYaw, 0);
     }
 
     // Pin this fish's DOM label just above its head.
@@ -133,7 +180,6 @@ export default function Fish({ fish }) {
     petFish(fish);
   };
   const bz = def.body[2];
-
   return (
     <group ref={root}>
       <group ref={pose}>

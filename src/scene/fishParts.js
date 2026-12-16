@@ -109,11 +109,44 @@ export const shineMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 export const blushMat = new THREE.MeshBasicMaterial({ color: '#ff8fb1', transparent: true, opacity: 0.55, depthWrite: false });
 export const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
+// Whole-body swimming: a travelling wave runs from behind the head to the tail, plus a C-bend
+// into turns. Runs on every part of one fish in that fish's own space, so stripes, spots and
+// fins all bend together. `swim` is shared by the three materials of one fish.
+const BEND = /* glsl */ `
+  #include <begin_vertex>
+  {
+    mat4 fbRel = uFishInv * modelMatrix;
+    vec3 fbP = (fbRel * vec4(transformed, 1.0)).xyz;
+    float fbBack = clamp((uSwim.w * 0.35 - fbP.z) / (uSwim.w * 1.9), 0.0, 1.2);
+    float fbOff = (uSwim.y * sin(uSwim.x + fbP.z * 2.6 / uSwim.w) + uSwim.z) * fbBack * fbBack;
+    transformed += inverse(mat3(fbRel)) * vec3(fbOff, 0.0, 0.0);
+  }
+`;
+
+function addBend(material, swim, key) {
+  const prev = material.onBeforeCompile;
+  const own = prev !== THREE.Material.prototype.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    if (own) prev.call(material, shader, renderer);
+    else THREE.Material.prototype.onBeforeCompile.call(material, shader);
+    shader.uniforms.uFishInv = swim.inv;
+    shader.uniforms.uSwim = swim.wave;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform mat4 uFishInv;\nuniform vec4 uSwim;')
+      .replace('#include <begin_vertex>', BEND);
+  };
+  material.customProgramCacheKey = () => key + '-bend';
+  return material;
+}
+
 export function createFishMaterials() {
+  // wave: x = phase, y = wave size, z = turn bend, w = half body length
+  const swim = { inv: { value: new THREE.Matrix4() }, wave: { value: new THREE.Vector4(0, 0, 0, 1) } };
   return {
-    body: addSheen(new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.08 }), 0.22, 'fish-body'),
-    fin: addSheen(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.82 }), 0.3, 'fish-fin', true),
-    accent: new THREE.MeshStandardMaterial({ roughness: 0.5 }),
+    body: addBend(addSheen(new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.08 }), 0.22, 'fish-body'), swim, 'fish-body'),
+    fin: addBend(addSheen(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.82 }), 0.3, 'fish-fin', true), swim, 'fish-fin'),
+    accent: addBend(new THREE.MeshStandardMaterial({ roughness: 0.5 }), swim, 'fish-accent'),
+    swim,
   };
 }
 
@@ -129,5 +162,5 @@ export function applyPalette(mats, palette, health = 1) {
 }
 
 export function disposeFishMaterials(mats) {
-  Object.values(mats).forEach((m) => m.dispose());
+  Object.values(mats).forEach((m) => m.dispose?.());
 }

@@ -37,6 +37,9 @@ export function createRuntime(fish) {
     hover: 0, // seconds left hanging in place, sculling the fins
     startle: 0, // seconds left darting away from a tap
     startleDir: new THREE.Vector3(),
+    flinchSide: 1, // which way the body bends in a C-start
+    following: 0, // seconds left trailing the finger or cursor
+    followCool: rand(0, 6),
     lastStartle: -Infinity,
     look: new THREE.Vector3(), // what the fish is glancing at
     lookTime: 0,
@@ -281,12 +284,42 @@ export function updateFish(fish, rt, dt, mates) {
     if (d < 3.2 && !panicking) {
       rt.startle = rand(0.45, 0.7);
       rt.startleDir.subVectors(rt.pos, st.pos).setY(0.2).normalize();
+      rt.flinchSide = rt.startleDir.x * Math.cos(rt.yaw) - rt.startleDir.z * Math.sin(rt.yaw) > 0 ? 1 : -1;
+      rt.following = 0;
       rt.hover = 0;
       rt.sleeping = 0;
       rt.retarget = rt.startle + rand(0.3, 1);
     }
   }
   rt.startle = Math.max(0, rt.startle - dt);
+
+  // A finger (or cursor) moving in the water: curious fish come over and trail it, the way real
+  // fish follow a finger along the glass. A fast swipe right at them makes them flinch instead.
+  const fg = world.finger;
+  const fingerLive = world.time - fg.time < 1.6;
+  rt.followCool = Math.max(0, rt.followCool - dt);
+  const free = !panicking && !seeking && !withAsma && rt.sleeping <= 0 && rt.startle <= 0;
+  if (rt.following > 0) {
+    rt.following -= dt;
+    if (!fingerLive || !free) rt.following = 0;
+    if (rt.following <= 0) rt.followCool = rand(8, 18);
+  } else if (fingerLive && free && rt.followCool <= 0 && rt.pos.distanceTo(fg.pos) < 5.5 && Math.random() < dt * 0.9 * persona.curiosity) {
+    let n = 0;
+    for (const o of world.runtime.values()) if (o.following > 0) n++;
+    if (n < (world.observe ? 5 : 3)) {
+      rt.following = rand(5, 10);
+      rt.hover = 0;
+      rt.buddy = null;
+    } else rt.followCool = rand(2, 5);
+  }
+  if (fingerLive && fg.speed > 7 && rt.startle <= 0 && !panicking && rt.pos.distanceTo(fg.pos) < 1.4) {
+    rt.startle = rand(0.4, 0.6);
+    rt.startleDir.subVectors(rt.pos, fg.pos).setY(0.15).normalize();
+    rt.flinchSide = rt.startleDir.x * Math.cos(rt.yaw) - rt.startleDir.z * Math.sin(rt.yaw) > 0 ? 1 : -1;
+    rt.hover = 0;
+    rt.following = 0;
+    rt.followCool = rand(4, 8);
+  }
 
   // Glances: now and then the head turns towards something nearby.
   rt.lookTime = Math.max(0, rt.lookTime - dt);
@@ -351,6 +384,16 @@ export function updateFish(fish, rt, dt, mates) {
     // Invited to the cleaning station: hover still above the shrimp with fins spread.
     rt.target.copy(world.cleaning.pos);
     rt.retarget = 1;
+  } else if (rt.following > 0) {
+    // Trail the finger at a polite distance: shy fish hang back, playful ones come close.
+    const keep = fish.personality === 'shy' ? 1.7 : fish.personality === 'playful' ? 0.55 : 0.9;
+    rt.target.subVectors(rt.pos, fg.pos).setY(0);
+    if (rt.target.lengthSq() < 1e-4) rt.target.set(rt.orbit.dir, 0, 0);
+    rt.target.normalize().multiplyScalar(keep).add(fg.pos);
+    rt.target.y += Math.sin(world.time * 1.3 + rt.orbit.seed) * 0.2;
+    rt.look.copy(fg.pos);
+    rt.lookTime = 1;
+    rt.retarget = 1;
   } else if (!seeking && mood === 'happy' && rt.buddy && rt.hover <= 0 && !(rt.linger > 0)) {
     // Swim beside the friend, a little to one side.
     rt.target.set(rt.buddy.pos.x + rt.orbit.dir * 0.9, rt.buddy.pos.y + 0.25, rt.buddy.pos.z + 0.4);
@@ -408,7 +451,9 @@ export function updateFish(fish, rt, dt, mates) {
   } else {
     // Steer towards the point aimed at by the mouth, not the body centre.
     if (seeking) desired.addScaledVector(forward, -bodyLen * scale * 0.6);
-    desired.normalize().multiplyScalar(speed * Math.min(1, 0.35 + distToGoal / 1.5));
+    // Followers ease to a stop beside the finger instead of circling it.
+    const settle = rt.following > 0 ? Math.min(1, distToGoal / 1.2) * 1.3 : Math.min(1, 0.35 + distToGoal / 1.5);
+    desired.normalize().multiplyScalar(speed * settle);
   }
 
   // Keep personal space proportional to both fishes' sizes.
@@ -501,6 +546,7 @@ export function updateFish(fish, rt, dt, mates) {
   else if (mood === 'weak') rt.emote = 'weak';
   else if (mood === 'hungry' && !seeking) rt.emote = 'hungry';
   else if (mood === 'curious' && atGlass) rt.emote = 'curious';
+  else if (rt.following > 0 && distToGoal < 0.8 && Math.sin(world.time * 0.9 + rt.orbit.seed) > 0.2) rt.emote = 'curious';
   else if (mood === 'missing' && atGlass) rt.emote = 'miss';
   else if (mood === 'playing' && Math.sin(world.time * 0.7 + rt.orbit.seed) > 0.75) rt.emote = 'playing';
   else rt.emote = null;

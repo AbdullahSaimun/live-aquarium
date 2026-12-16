@@ -23,6 +23,7 @@ const PELLET_FULLNESS = 0.34; // ~3 pellets fill a fish up
 const GROWTH_PER_PELLET = 0.05;
 const AFFECTION_PER_PELLET = 0.05;
 export const FLIP_TIME = 0.7;
+export const LOOP_TIME = 0.9;
 const COLOR_UNLOCKS = [0.5, 1]; // growth milestones that unlock palette 1 and 2
 // Starvation: once hunger is maxed out, health drains; at zero health the fish dies.
 const HEALTH_DRAIN = 1 / 600; // ~10 minutes of play while starving
@@ -646,8 +647,26 @@ export function petFish(fish) {
   const now = performance.now();
   const rtNow = world.runtime.get(fish.id);
   if (rtNow) {
-    if (SPECIES[fish.species].spikes) rtNow.puffUp = 1.6; // a tap makes the pufferfish puff in surprise
-    else rtNow.flip = FLIP_TIME; // every tap earns a happy barrel roll
+    // Each personality answers a tap in its own way.
+    const r = Math.random();
+    if (SPECIES[fish.species].spikes) rtNow.puffUp = 1.6; // the pufferfish puffs in surprise
+    else if (fish.personality === 'shy' && r < 0.6) {
+      // A bashful dart away, then a peek back with a blush.
+      rtNow.startle = 0.5;
+      rtNow.flinchSide = Math.random() < 0.5 ? -1 : 1;
+      rtNow.startleDir.set(rtNow.flinchSide * 0.8, 0.25, -0.6).normalize();
+      rtNow.retarget = 1.4;
+      rtNow.emoteOverride = { type: 'love', time: 2.2 };
+    } else if (fish.personality === 'sleepy' && r < 0.6) {
+      rtNow.squint = 1; // wakes with a slow blink and a lazy wiggle
+      rtNow.happyTimer = Math.max(rtNow.happyTimer, 1.2);
+      rtNow.sleeping = 0;
+    } else if ((fish.personality === 'greedy' && r < 0.6) || r < 0.3) {
+      rtNow.loop = LOOP_TIME; // a cheeky somersault
+      if (fish.personality === 'greedy' && fish.fullness < 0.95) rtNow.emoteOverride = { type: 'hungry', time: 2 };
+    } else rtNow.flip = FLIP_TIME; // a happy barrel roll
+    rtNow.look.set(rtNow.pos.x * 0.5, rtNow.pos.y, 12); // glance out at whoever tapped
+    rtNow.lookTime = 1.5;
   }
   sfx(SPECIES[fish.species].spikes ? 'puff' : 'squeak');
   if (!fish.lastPet || now - fish.lastPet > 8000) {

@@ -44,6 +44,7 @@ export const world = {
   },
   shake: 0, // camera shake from blasts, eases back to 0
   startle: { pos: new THREE.Vector3(), time: -Infinity }, // a tap in the water (Observe mode)
+  finger: { pos: new THREE.Vector3(), time: -Infinity, speed: 0 }, // pointer moving through the water
   clamPearl: false, // a pearl is shining inside the giant clam
   morayClean: 0, // world.time until which a cleaner shrimp is cleaning the moray
   cleaning: null, // { fishId, pos, until }: a pet fish visiting a cleaner shrimp

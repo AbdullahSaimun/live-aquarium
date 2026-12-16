@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { tapWater } from '../state/store';
+import { tapWater, getState } from '../state/store';
+import { world } from '../sim/world';
 
 const backdropGeo = new THREE.PlaneGeometry(80, 40);
 const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -14,5 +15,15 @@ export default function WaterTap() {
     e.stopPropagation();
     if (e.ray.intersectPlane(dropPlane, point)) tapWater(point);
   };
-  return <mesh geometry={backdropGeo} material={hiddenMat} position={[0, 0, -8]} onClick={onClick} />;
+  // Moving a finger or cursor through the water: fish nearby may come and follow it.
+  const onMove = (e) => {
+    if (getState().subDriving || !e.ray.intersectPlane(dropPlane, point)) return;
+    const f = world.finger;
+    const gap = Math.max(0.016, world.time - f.time);
+    const v = gap < 0.3 ? point.distanceTo(f.pos) / gap : 0;
+    f.speed += (v - f.speed) * 0.5;
+    f.pos.copy(point);
+    f.time = world.time;
+  };
+  return <mesh geometry={backdropGeo} material={hiddenMat} position={[0, 0, -8]} onClick={onClick} onPointerMove={onMove} />;
 }
