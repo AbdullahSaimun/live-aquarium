@@ -4833,3 +4833,255 @@ input:focus-visible {
 .coral-card .love-count {
   margin: 8px 0;
 }
+
+/* ================= Flower gallery: a florist's display at night =================
+   The daily flower card and the vase sit on deep plum velvet, so the painted flowers glow
+   and nothing glares. Each flower stands in a glass bud vase under its own soft light. */
+.flower-overlay {
+  background: radial-gradient(ellipse at 50% 40%, rgba(60, 24, 58, 0.72), rgba(10, 6, 16, 0.86));
+}
+.flower-overlay .love-hearts {
+  opacity: 0.45;
+}
+.app .love-card.flower-card,
+.app[data-theme='lily'] .love-card.flower-card {
+  --fl-ink: #f8eaf0;
+  --fl-soft: #c7b0c0;
+  --fl-gold: #e9c58f;
+  background: radial-gradient(ellipse 90% 60% at 50% 32%, #3d2242 0%, #261a33 55%, #17121f 100%);
+  border: 1px solid rgba(233, 197, 143, 0.3);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), inset 0 0 0 6px rgba(255, 255, 255, 0.02), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--fl-ink);
+}
+.flower-card .card-close {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fl-ink);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.flower-head {
+  margin: 2px 0 4px;
+  padding: 0 40px;
+}
+.flower-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fl-gold, #b07a3a);
+}
+.flower-title {
+  margin: 4px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: clamp(21px, 3.2vw, 27px);
+  letter-spacing: 0.01em;
+  color: #fff3f8;
+}
+.flower-title.bn {
+  font-family: inherit;
+  font-weight: 700;
+}
+/* The two flowers on a quiet stage, a faint floor line beneath their vases. */
+.flower-pair.is-gallery {
+  position: relative;
+  gap: 18px;
+  margin: 6px 0 4px;
+}
+.flower-pair.is-gallery .flower-glow {
+  animation: flower-breathe 5s ease-in-out infinite;
+  transform-origin: 0 0;
+}
+@keyframes flower-breathe {
+  50% {
+    opacity: 0.7;
+    transform: scale(0.94);
+  }
+}
+.flower-pair.is-gallery figcaption {
+  gap: 3px;
+  margin-top: 2px;
+}
+.flower-kind {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fl-gold);
+}
+.flower-pair.is-gallery figcaption strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: 17px;
+  color: #ffe1ed;
+}
+.flower-pair.is-gallery figcaption.bn strong {
+  font-family: inherit;
+  font-weight: 700;
+}
+.flower-pair.is-gallery figcaption span {
+  color: var(--fl-soft);
+  font-size: 12.5px;
+}
+.flower-card .flower-tools {
+  margin-top: 0;
+}
+.flower-card .flower-tools button {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+.flower-card .flower-tools button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+/* Saimun's note: a small card written by hand, between two gold hairlines. */
+.flower-card .flower-note {
+  margin: 8px auto 2px;
+  max-width: 440px;
+  padding: 10px 16px 8px;
+  border-top: 1px solid rgba(233, 197, 143, 0.28);
+  border-bottom: 1px solid rgba(233, 197, 143, 0.28);
+  font-style: normal;
+  color: var(--fl-ink);
+}
+.flower-card .flower-note p {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: #f6dfe9;
+}
+.flower-card .flower-note.bn p {
+  font-family: inherit;
+  font-style: normal;
+}
+.flower-card .flower-note cite {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--fl-gold);
+}
+.flower-card .flower-hint {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--fl-soft);
+  opacity: 0.8;
+  margin: 6px 0 8px;
+}
+.flower-card .btn-love {
+  min-height: 46px;
+  padding: 8px 24px;
+  font-size: 15px;
+  background: linear-gradient(135deg, #f3c896, #e58aab);
+  color: #2b1326;
+  box-shadow: 0 8px 22px rgba(229, 138, 171, 0.28);
+}
+.flower-card .btn-love:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fl-gold);
+  box-shadow: inset 0 0 0 1px rgba(233, 197, 143, 0.4);
+  opacity: 1;
+}
+.flower-card .link-btn {
+  color: var(--fl-gold);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 197, 143, 0.35);
+}
+.flower-card .link-btn:hover {
+  background: rgba(233, 197, 143, 0.1);
+}
+/* The vase: glass on velvet, with each kept day as a small dark tile. */
+.flower-card .vase-stats {
+  color: var(--fl-gold);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.flower-card .vase-item {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--fl-ink);
+  transition: background 0.2s, transform 0.2s;
+}
+.flower-card .vase-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
+}
+.flower-card .vase-item.is-bouquet {
+  border: 1px solid rgba(233, 197, 143, 0.6);
+  background: linear-gradient(180deg, rgba(233, 197, 143, 0.16), rgba(233, 197, 143, 0.04));
+}
+.flower-card .vase-name {
+  color: var(--fl-soft);
+  opacity: 1;
+}
+.flower-card .vase-grid {
+  scrollbar-color: rgba(233, 197, 143, 0.4) transparent;
+}
+.flower-card .vase-bouquet p {
+  color: #ffe1ed;
+}
+@media (max-height: 700px) {
+  .flower-card .flower-note {
+    padding: 6px 12px;
+    margin-top: 4px;
+  }
+  .flower-card .flower-note p {
+    font-size: 14px;
+  }
+  .flower-head {
+    margin-bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flower-pair.is-gallery .flower-glow {
+    animation: none;
+  }
+}
+/* Water and smell sit quietly on either side of the bud vase, not between flower and name. */
+.flower-pair.is-gallery .flower-tools {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6%;
+  justify-content: space-between;
+  padding: 0 12%;
+  pointer-events: none;
+}
+.flower-pair.is-gallery .flower-tools button {
+  pointer-events: auto;
+}
+.flower-card:not(.vase-card) .flower-pair.is-gallery .flower-stage {
+  max-width: clamp(96px, calc((100dvh - 340px) * 0.85), 270px);
+}
+.flower-card .vase-grid {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 112px));
+  justify-content: center;
+}
+.flower-card .vase-svg {
+  filter: drop-shadow(0 0 28px rgba(255, 180, 210, 0.18));
+}
+/* Bangla letters join up, so they never get the wide letter-spacing of the English small caps. */
+.flower-pair.is-gallery figcaption.bn .flower-kind,
+.flower-eyebrow.bn {
+  letter-spacing: 0.02em;
+  font-size: 11.5px;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .flower-pair.is-gallery .flower-tools {
+    padding: 0;
+    bottom: 2%;
+  }
+  .flower-card .flower-tools button {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .flower-title {
+    font-size: 20px;
+  }
+}

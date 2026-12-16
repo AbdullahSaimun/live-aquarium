@@ -6,28 +6,29 @@ import { FloatingHearts, SecretPrompt } from './Anniversary';
 import { FlowerStage } from './flowers/Painted';
 import FlowerVase from './FlowerVase';
 
-const FLOWER_ICONS = ['🌸', '💐', '🌷', '💗', '🌺', '✨'];
+const FLOWER_ICONS = ['🌸', '✨', '🌷', '✨'];
 
 /** Today's two flowers, side by side, with their names, meanings and Saimun's note. */
-export function FlowerPair({ day, lang, compact = false }) {
+export function FlowerPair({ day, lang, compact = false, gallery = false }) {
   const bn = lang === 'bn';
   const other = day.flower;
   const otherIsLily = !!other.shape; // on her birthday, both are lilies
+  const tag = (def, isLily) => (
+    <figcaption className={bn ? 'bn' : ''}>
+      {gallery && <em className="flower-kind">{isLily ? (bn ? 'লিলি' : 'Lily') : bn ? 'সঙ্গী ফুল' : 'Companion'}</em>}
+      <strong>{bn ? def.bn : def.en}</strong>
+      <span>{bn ? def.meaning.bn : def.meaning.en}</span>
+    </figcaption>
+  );
   return (
-    <div className={`flower-pair${compact ? ' is-compact' : ''}`}>
+    <div className={`flower-pair${compact ? ' is-compact' : ''}${gallery ? ' is-gallery' : ''}`}>
       <figure className="flower-figure">
-        <FlowerStage kind="lily" def={day.lily} lang={lang} />
-        <figcaption>
-          <strong>{bn ? day.lily.bn : day.lily.en}</strong>
-          <span>{bn ? day.lily.meaning.bn : day.lily.meaning.en}</span>
-        </figcaption>
+        <FlowerStage kind="lily" def={day.lily} lang={lang} gallery={gallery} />
+        {tag(day.lily, true)}
       </figure>
       <figure className="flower-figure">
-        <FlowerStage kind={otherIsLily ? 'lily' : 'flower'} def={other} delay={500} lang={lang} />
-        <figcaption>
-          <strong>{bn ? other.bn : other.en}</strong>
-          <span>{bn ? other.meaning.bn : other.meaning.en}</span>
-        </figcaption>
+        <FlowerStage kind={otherIsLily ? 'lily' : 'flower'} def={other} delay={500} lang={lang} gallery={gallery} />
+        {tag(other, otherIsLily)}
       </figure>
     </div>
   );
@@ -55,11 +56,16 @@ function FlowerCard({ onClose }) {
         <button type="button" className="card-close" onClick={onClose} aria-label="Close">
           ✕
         </button>
-        <p className="love-kicker">{bn ? 'আসমার জন্য আজকের ফুল 💐' : "Today's flowers for Asma 💐"}</p>
-        <p className="love-date">{formatDate(today)}</p>
-        <FlowerPair day={day} lang={lang} />
-        <p className={`flower-note${bn ? ' bn' : ''}`}>“{bn ? day.note.bn : day.note.en}”</p>
-        <p className="flower-hint">{bn ? 'পাপড়ি ছুঁয়ে দেখো, পানি দাও, গন্ধ নাও 🌸' : 'Touch a petal, water them, smell them 🌸'}</p>
+        <header className="flower-head">
+          <p className="flower-eyebrow">{formatDate(today)}</p>
+          <h2 className={`flower-title${bn ? ' bn' : ''}`}>{bn ? 'আসমার জন্য আজকের ফুল' : "Today's flowers for Asma"}</h2>
+        </header>
+        <FlowerPair day={day} lang={lang} gallery />
+        <blockquote className={`flower-note${bn ? ' bn' : ''}`}>
+          <p>{bn ? day.note.bn : day.note.en}</p>
+          <cite>— Saimun</cite>
+        </blockquote>
+        <p className="flower-hint">{bn ? 'পাপড়ি ছুঁয়ে দেখো · পানি দাও · গন্ধ নাও' : 'Touch a petal · water · smell'}</p>
         <div className="flower-actions">
           <button className="btn-love" onClick={keep} disabled={kept}>
             {kept ? (bn ? 'ফুলদানিতে আছে ✓' : 'In your vase ✓') : bn ? 'ফুলদানিতে রাখো 🏺' : 'Put in my vase 🏺'}

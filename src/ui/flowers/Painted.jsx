@@ -341,7 +341,20 @@ let sparkId = 0;
  * drops) a petal when tapped, gives off a fragrance when smelled, perks up when watered, and a
  * butterfly comes to visit.
  */
-export function FlowerStage({ kind, def, delay = 0, small = false, tools = true, lang = 'en' }) {
+// A slim glass bud vase the stem stands in, with a little water and light on the glass.
+function BudVase({ tint }) {
+  return (
+    <g className="bud-vase" aria-hidden="true">
+      <ellipse cx="0" cy="124" rx="34" ry="4" fill="#000" opacity="0.28" />
+      <path d="M-7,74 C-7,86 -22,96 -22,110 C-22,122 22,122 22,110 C22,96 7,86 7,74 Z" fill="rgba(200,235,255,0.16)" stroke="rgba(255,255,255,0.55)" strokeWidth="1.4" />
+      <path d="M-19,104 C-19,119 19,119 19,104 C12,99 -12,99 -19,104Z" fill={tint} opacity="0.22" />
+      <ellipse cx="0" cy="74" rx="7.5" ry="2" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.2" />
+      <path d="M-15,98 C-18,104 -18,111 -15,116" stroke="rgba(255,255,255,0.65)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
+
+export function FlowerStage({ kind, def, delay = 0, small = false, tools = true, lang = 'en', gallery = false }) {
   const [open, setOpen] = useState(false);
   const [wiggle, setWiggle] = useState(null);
   const [falling, setFalling] = useState([]);
@@ -399,13 +412,26 @@ export function FlowerStage({ kind, def, delay = 0, small = false, tools = true,
 
   return (
     <div className={`flower-stage${small ? ' is-small' : ''}`}>
-      <svg viewBox="-92 -100 184 225" className={`flower-svg${open ? ' is-open' : ''}`} role="img" aria-label={bn ? def.bn : def.en}>
+      <svg viewBox="-92 -100 184 230" className={`flower-svg${open ? ' is-open' : ''}`} role="img" aria-label={bn ? def.bn : def.en}>
+        {gallery && (
+          <>
+            <defs>
+              <radialGradient id={`glow-${def.id}`}>
+                <stop offset="0" stopColor={petalColor} stopOpacity="0.45" />
+                <stop offset="0.55" stopColor={petalColor} stopOpacity="0.12" />
+                <stop offset="1" stopColor={petalColor} stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle className="flower-glow" r="88" fill={`url(#glow-${def.id})`} />
+          </>
+        )}
         <g className="sway" key={perk} style={{ '--sway-delay': `${(delay % 900) / 1000}s` }}>
           <g className={perk ? 'perk' : ''}>
             <Stem len={118} lily={isLily} />
             <g transform="translate(0 0)">{isLily ? <LilyHead lily={def} onPetal={onPetal} wiggle={wiggle} /> : <FlowerHead flower={def} onPetal={onPetal} wiggle={wiggle} />}</g>
           </g>
         </g>
+        {gallery && <BudVase tint={petalColor} />}
         {butterfly !== 'away' && (
           <g className={`butterfly-path is-${butterfly}`}>
             <Butterfly onShoo={shoo} />

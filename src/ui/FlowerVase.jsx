@@ -6,7 +6,7 @@ import { FlowerHead, LilyHead } from './flowers/Painted';
 import { FlowerPair } from './DailyFlower';
 import { FloatingHearts } from './Anniversary';
 
-const FLOWER_ICONS = ['🌸', '💐', '🌷', '💗'];
+const FLOWER_ICONS = ['🌸', '✨', '🌷', '✨'];
 
 // A small picture of one flower (lily or other) for the vase and the cards.
 function Mini({ def, size = 56 }) {
@@ -66,7 +66,9 @@ export default function FlowerVase({ lang, onClose }) {
         </button>
         {open ? (
           <>
-            <p className="love-kicker">{formatDate(fromKey(open.date))}</p>
+            <header className="flower-head">
+              <p className="flower-eyebrow">{formatDate(fromKey(open.date))}</p>
+            </header>
             {open.bouquet ? (
               <div className="vase-bouquet">
                 {BOUQUET.map((l) => (
@@ -75,7 +77,7 @@ export default function FlowerVase({ lang, onClose }) {
                 <p className={bn ? 'bn' : ''}>{bn ? `${bnNumber(open.age)} বছরের জন্মদিনের লিলির তোড়া 🎂` : `Your ${open.age}th birthday lily bouquet 🎂`}</p>
               </div>
             ) : (
-              <FlowerPair day={{ ...flowerForDay(fromKey(open.date)), lily: lilyById(open.lily), flower: flowerById(open.flower) }} lang={lang} />
+              <FlowerPair day={{ ...flowerForDay(fromKey(open.date)), lily: lilyById(open.lily), flower: flowerById(open.flower) }} lang={lang} gallery />
             )}
             <button className="link-btn" onClick={() => setOpen(null)}>
               ← {bn ? 'ফুলদানি' : 'Back to the vase'}
@@ -83,8 +85,12 @@ export default function FlowerVase({ lang, onClose }) {
           </>
         ) : (
           <>
-            <p className="love-kicker">{bn ? 'আমার ফুলদানি 🏺' : 'My flower vase 🏺'}</p>
-            {entries.length ? <Vase entries={entries} /> : <p className="flower-hint">{bn ? 'এখনো কোনো ফুল নেই। আজকের ফুল রাখো!' : 'No flowers yet. Keep today’s flowers!'}</p>}
+            <header className="flower-head">
+              <p className={`flower-eyebrow${bn ? ' bn' : ''}`}>{bn ? 'আসমার সংগ্রহ' : "Asma's collection"}</p>
+              <h2 className={`flower-title${bn ? ' bn' : ''}`}>{bn ? 'আমার ফুলদানি' : 'My flower vase'}</h2>
+            </header>
+            <Vase entries={entries} />
+            {!entries.length && <p className="flower-hint">{bn ? 'এখনো কোনো ফুল নেই। আজকের ফুল রাখো!' : 'No flowers yet. Keep today’s flowers!'}</p>}
             <p className="vase-stats">
               {bn ? `${bnNumber(total)}টি ফুল · ${bnNumber(lilyKinds)} রকমের লিলি` : `${total} flowers · ${lilyKinds} kind${lilyKinds === 1 ? '' : 's'} of lilies`}
             </p>
