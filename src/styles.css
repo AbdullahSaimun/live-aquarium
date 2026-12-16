@@ -5895,3 +5895,20 @@ html[data-tour] .app > :not(.aquarium-canvas, .sky, .aquarium-vignette, canvas) 
     box-shadow: 0 0 0 1px rgba(233, 197, 143, 0.5), 0 0 42px rgba(255, 170, 205, 0.75), 0 0 90px rgba(255, 170, 205, 0.4);
   }
 }
+
+/* ---------- Follow a fish ---------- */
+.btn-follow {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .btn-follow {
+    flex: 0 0 auto;
+    padding-inline: 14px;
+  }
+  .btn-follow span {
+    display: none;
+  }
+}
+.follow-pill {
+  white-space: nowrap;
+}

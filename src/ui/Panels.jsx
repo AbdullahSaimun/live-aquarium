@@ -4,6 +4,7 @@ import { TANK_TIMES, PHASE_ICON } from '../state/daylight';
 import { SPECIES } from '../data/species';
 import { allFacts, UI_TEXT } from '../data/factsBn';
 import FishIcon from './FishIcon';
+import { useCanInstall, installApp } from '../state/install';
 
 export function LangSwitch() {
   const lang = useStore((s) => s.settings.factLang);
@@ -111,6 +112,7 @@ export function SettingsPanel() {
   const stats = useStore((s) => s.stats);
   const count = useStore((s) => s.fish.length);
   const [confirm, setConfirm] = useState(false);
+  const canInstall = useCanInstall();
   return (
     <aside className="card panel settings-panel">
       <button className="card-close" onClick={() => openPanel(null)} aria-label="Close">
@@ -222,6 +224,11 @@ export function SettingsPanel() {
       />
       <div className="settings-row">
         <FullscreenButton />
+        {canInstall && (
+          <button className="btn-small btn-soft" onClick={() => installApp().then((ok) => ok && murmur('Little Ocean is on your home screen now', '📲'))}>
+            📲 Add to home screen
+          </button>
+        )}
         {settings.sharkVisits && (
           <button className="btn-small btn-soft" onClick={summonShark}>
             🦈 Call the shark

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useStore, feed, openPanel, selectFish, cycleTankTime, sfx, setSetting, toggleSubmarine, toggleLantern } from '../state/store';
+import { useStore, feed, openPanel, selectFish, cycleTankTime, sfx, setSetting, toggleSubmarine, toggleLantern, stopFollow } from '../state/store';
 import { world } from '../sim/world';
 import { PHASE_ICON } from '../state/daylight';
 import { MOODS } from '../data/species';
@@ -112,6 +112,7 @@ function Rail() {
   const dark = useStore((s) => s.daylight === 'night');
   const lanternOn = useStore((s) => s.lanternOn);
   const observe = useStore((s) => s.settings.observeMode);
+  const followName = useStore((s) => s.fish.find((f) => f.id === s.followId)?.name);
   const tucked = tuckedPref || observe;
   const nav = useRef(null);
 
@@ -213,6 +214,11 @@ function Rail() {
       {observe && (
         <button className="observe-pill" onClick={() => setSetting('observeMode', false)} aria-label="Stop observing">
           👀 <span>Observing</span> <small>tap to exit</small>
+        </button>
+      )}
+      {followName && !observe && (
+        <button className="observe-pill follow-pill" onClick={stopFollow} aria-label="Stop following">
+          🎥 <span>Following {followName}</span> <small>tap to stop</small>
         </button>
       )}
       {tucked && !observe && (

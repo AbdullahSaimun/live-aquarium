@@ -121,6 +121,7 @@ function initialState() {
     memorial: [],
     lostWhileAway: [],
     selectedId: null,
+    followId: null, // the fish the camera is swimming alongside
     panel: null,
     toasts: [],
     lanternOn: false,
@@ -308,12 +309,26 @@ export function findFish(id) {
 
 export function selectFish(id) {
   state.selectedId = id;
+  if (!id) state.followId = null; // a tap on open water ends following too
   state.creatureId = null;
   if (id) {
     state.panel = null;
     const fish = findFish(id);
     if (fish) collectSticker(fish.species);
   }
+  emit();
+}
+
+/** Close the card and let the camera swim alongside this fish until you tap. */
+export function followFish(id) {
+  state.followId = id;
+  state.selectedId = null;
+  state.creatureId = null;
+  state.panel = null;
+  emit();
+}
+export function stopFollow() {
+  state.followId = null;
   emit();
 }
 

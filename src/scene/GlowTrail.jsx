@@ -100,7 +100,7 @@ export default function GlowTrail() {
       if (f.time !== pool.lastTime && world.time - f.time < 0.1) {
         if (pool.lastTime > 0 && world.time - pool.lastTime < 0.25) {
           const dist = pool.last.distanceTo(f.pos);
-          const n = Math.min(14, Math.ceil(dist / 0.05));
+          const n = Math.min(world.detail === 'low' ? 6 : 14, Math.ceil(dist / (world.detail === 'low' ? 0.1 : 0.05)));
           for (let s = 0; s < n; s++) {
             const k = (s + Math.random()) / n;
             emit(
@@ -120,7 +120,7 @@ export default function GlowTrail() {
         pool.fishTick = 0.08;
         for (const rt of world.runtime.values()) {
           const sp = rt.vel.length();
-          if (sp > 1.1 && Math.random() < 0.6) emit(rt.pos.x - rt.vel.x * 0.25, rt.pos.y, rt.pos.z - rt.vel.z * 0.25, 0.18, -rt.vel.x * 0.1);
+          if (sp > 1.1 && Math.random() < (world.detail === 'low' ? 0.2 : 0.6)) emit(rt.pos.x - rt.vel.x * 0.25, rt.pos.y, rt.pos.z - rt.vel.z * 0.25, 0.18, -rt.vel.x * 0.1);
         }
       }
     }

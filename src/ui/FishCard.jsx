@@ -1,4 +1,4 @@
-import { useStore, selectFish, cycleColor, feed } from '../state/store';
+import { useStore, selectFish, cycleColor, feed, followFish } from '../state/store';
 import { SPECIES, PERSONALITIES, MOODS } from '../data/species';
 import FishIcon from './FishIcon';
 import LearnStrip from './LearnStrip';
@@ -47,6 +47,7 @@ const MOOD_SHORT = {
 export default function FishCard() {
   const selected = useStore((s) => (s.settings.infoCards ? s.fish.find((f) => f.id === s.selectedId) : null));
   const lang = useStore((s) => s.settings.factLang);
+  const calm = useStore((s) => s.settings.calmMode);
   const [fish, leaving] = usePresence(selected);
   if (!fish) return null;
 
@@ -98,6 +99,11 @@ export default function FishCard() {
           >
             🎨 {fish.unlocked < 2 ? '🔒' : `${fish.colorIdx + 1}/${fish.unlocked}`}
           </button>
+          {!calm && (
+            <button className="btn-small btn-follow" onClick={() => followFish(fish.id)} title="Swim alongside this fish" aria-label="Follow">
+              🎥 <span>Follow</span>
+            </button>
+          )}
         </div>
       </div>
     </aside>

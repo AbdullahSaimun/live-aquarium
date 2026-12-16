@@ -16,6 +16,7 @@ import Goby from './Goby';
 import GlowTrail from './GlowTrail';
 import SandWriting from './SandWriting';
 import Bottle from './Bottle';
+import DepthSpecks from './DepthSpecks';
 import Coral from './Coral';
 import Plants from './Plants';
 import Bubbles from './Bubbles';
@@ -72,6 +73,9 @@ import { sheenStrength } from './reefLayout';
 
 const PIXEL_RATIO = window.devicePixelRatio || 1;
 const MAX_DPR = Math.min(1.5, PIXEL_RATIO);
+const SLOW_KEY = 'my-little-ocean:slow-device';
+const WARM_UP = 12000; // ms after the page opens before frame rate counts
+const bornAt = performance.now();
 const FOV = 45;
 const BASE_Z = 11;
 
@@ -123,6 +127,7 @@ function CameraRig({ calm }) {
       !calm &&
       !st.panel &&
       !st.selectedId &&
+      !st.followId &&
       !st.creatureId &&
       !st.subDriving &&
       !st.settings.observeMode &&
@@ -172,6 +177,14 @@ function CameraRig({ calm }) {
         lookGoal.set(0, -0.5, 0);
       }
       k = 1 - Math.exp(-dtc * (T.kind === 'follow' ? 0.9 : 0.45));
+    } else if (!calm && st.followId && world.runtime.get(st.followId)) {
+      // Following one fish from its card: swim alongside it, a little behind and above.
+      const f = world.runtime.get(st.followId);
+      const p = f.pos;
+      // Never sink into the reef in front: stay above the coral tops and in front of the swim zone.
+      camGoal.set(p.x - Math.sin(f.yaw) * 0.9, Math.max(p.y + 0.45, -0.3), Math.max(p.z + 3.8, 6.2));
+      lookGoal.copy(p);
+      k = 1 - Math.exp(-dtc * 1.1);
     } else {
       // Lean gently towards the fish whose card is open.
       const sel = calm ? null : world.runtime.get(st.selectedId);
@@ -224,8 +237,23 @@ export default function Aquarium() {
   const lilyTheme = useStore((s) => s.settings.lilyTheme);
   // The reef grows a little with every day the tank is visited, fully grown after a month.
   const growth = Math.min(1, (useStore((s) => s.stats.visitDays) || 0) / 30);
-  const [dpr, setDpr] = useState(MAX_DPR);
-  const [slow, setSlow] = useState(false);
+  // A device that struggled last time starts gentle straight away, instead of stuttering first.
+  const [slow, setSlow] = useState(() => {
+    try {
+      return window.localStorage.getItem(SLOW_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [dpr, setDpr] = useState(() => (slow ? 1 : MAX_DPR));
+  const remember = (v) => {
+    try {
+      if (v) window.localStorage.setItem(SLOW_KEY, '1');
+      else window.localStorage.removeItem(SLOW_KEY);
+    } catch {
+      // private mode: it simply re-measures next time
+    }
+  };
   // Fewer seagrass blades, pebbles and school fish on phones, in calm mode and on slow devices.
   const detail = calm || slow || Math.min(window.innerWidth, window.innerHeight) < 600 ? 'low' : 'high';
 
@@ -250,11 +278,26 @@ export default function Aquarium() {
       <PerformanceMonitor
         flipflops={3}
         onDecline={() => {
+          // The first seconds always stutter while shaders compile and the dive plays: not a verdict.
+          if (performance.now() - bornAt < WARM_UP) return;
           setDpr((d) => Math.max(1, d - 0.25));
           setSlow(true);
+          remember(true);
         }}
-        onIncline={() => setDpr((d) => Math.min(MAX_DPR, d + 0.25))}
-        onFallback={() => setDpr(1)}
+        onIncline={() => {
+          setDpr((d) => Math.min(MAX_DPR, d + 0.25));
+          // Running smoothly at full resolution again: this device copes, so forget it was slow.
+          if (dpr >= MAX_DPR) {
+            setSlow(false);
+            remember(false);
+          }
+        }}
+        onFallback={() => {
+          if (performance.now() - bornAt < WARM_UP) return;
+          setDpr(1);
+          setSlow(true);
+          remember(true);
+        }}
       />
       <DayNight />
 
@@ -267,6 +310,7 @@ export default function Aquarium() {
       <GlowTrail />
       <SandWriting />
       <Bottle />
+      {detail === 'high' && !calm && <DepthSpecks />}
       <Seabed />
       <Rocks />
       <Decorations calm={calm} />
