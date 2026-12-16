@@ -5748,3 +5748,51 @@ input:focus-visible {
 .topbar:has(.roster-wrap.is-open) {
   z-index: 12;
 }
+
+/* ---------- The dive-in opening ----------
+   Bright sunlit surface water that clears as the camera sinks, with bubbles rushing up past it. */
+.dive-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.95), rgba(190, 240, 255, 0.85) 40%, rgba(80, 180, 230, 0.6));
+  /* --dive runs 0..1 with the camera (see CameraRig): the veil clears as the view sinks */
+  opacity: calc(1 - var(--dive, 0) * 1.6);
+}
+html[data-dived] .dive-veil {
+  display: none;
+}
+.dive-veil i {
+  position: absolute;
+  left: var(--x);
+  bottom: -40px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.15) 45%, transparent 70%);
+  opacity: 0;
+}
+html[data-diving] .dive-veil i {
+  animation: dive-bubble 1.7s cubic-bezier(0.3, 0, 0.6, 1) var(--d) both;
+}
+@keyframes dive-bubble {
+  from {
+    transform: translate(0, 0);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(calc((var(--s) - 12px) * 2), -115vh);
+    opacity: 0;
+  }
+}
+
+/* ---------- The idle tour ----------
+   While the camera tours the reef by itself, every button and label slips away. */
+html[data-tour] .app > :not(.aquarium-canvas, .sky, .aquarium-vignette, canvas) {
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: opacity 2.5s ease !important;
+}

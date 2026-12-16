@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { tapWater, getState } from '../state/store';
+import { tapWater, getState, sfx } from '../state/store';
 import { world, queueEffect } from '../sim/world';
 
 const backdropGeo = new THREE.PlaneGeometry(80, 40);
@@ -18,6 +18,7 @@ export default function WaterTap() {
       // ...and rings on the surface above it, strongest when the tap is near the top.
       const slot = world.surfaceTaps[world.surfaceTapNext++ % world.surfaceTaps.length];
       slot.set(point.x, point.z - 1.5, world.time, 0.35 + 0.65 * Math.min(1, Math.max(0, (point.y + 0.5) / 3)));
+      sfx('note'); // every touch is a note of a soft melody
       tapWater(point);
     }
   };

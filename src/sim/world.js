@@ -50,6 +50,8 @@ export const world = {
   surfaceTapNext: 0,
   // A sand goby peeking out of its burrow after a tap on the sand.
   sandPeek: { x: 0, z: 0, time: -Infinity },
+  // The latest line written in the sand, so curious fish can come and look.
+  sandArt: { x: 0, z: 0, time: -Infinity },
   // A paper lantern you can light at night; the fish come and swim round its glow.
   lantern: { on: false, glow: 0, pos: new THREE.Vector3(0.4, 0.2, 0.3) },
   startle: { pos: new THREE.Vector3(), time: -Infinity }, // a tap in the water (Observe mode)

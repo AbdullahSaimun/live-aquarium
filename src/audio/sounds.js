@@ -27,7 +27,45 @@ function tone(ac, { type = 'sine', from, to, start = 0, dur = 0.12, vol = 0.15 }
   osc.stop(t0 + dur + 0.02);
 }
 
+// Musical taps: every touch plays the next note of a slow walk along a pentatonic scale, so any
+// tapping, however random, sounds like a gentle melody. A soft bell: a sine with a quiet octave
+// shimmer and a long, low-volume tail.
+const SCALE = [0, 2, 4, 7, 9]; // major pentatonic: no note ever clashes with another
+let step = 7;
+let lastNote = 0;
+function bell(ac, freq, vol) {
+  const t0 = ac.currentTime;
+  [
+    [1, vol, 1.6],
+    [2, vol * 0.25, 0.7],
+    [3.01, vol * 0.08, 0.4],
+  ].forEach(([mul, v, dur]) => {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq * mul;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+  });
+}
+function nextNote(low) {
+  const now = performance.now();
+  // After a pause the melody starts again near the middle; otherwise it wanders a step or two.
+  if (now - lastNote > 4000) step = 6 + Math.floor(Math.random() * 3);
+  else step = Math.max(2, Math.min(12, step + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
+  lastNote = now;
+  const octave = Math.floor(step / SCALE.length);
+  const semis = SCALE[step % SCALE.length] + octave * 12 - (low ? 12 : 0);
+  return 261.63 * 2 ** (semis / 12); // from middle C
+}
+
 const SOUNDS = {
+  note: (ac) => bell(ac, nextNote(false), 0.05),
+  noteLow: (ac) => bell(ac, nextNote(true), 0.06),
   pop: (ac) => tone(ac, { from: 500, to: 1300, dur: 0.09, vol: 0.12 }),
   plop: (ac) => tone(ac, { from: 420, to: 140, dur: 0.16, vol: 0.14 }),
   squeak: (ac) => {

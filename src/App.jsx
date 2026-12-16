@@ -17,6 +17,7 @@ import AnniversaryButton from './ui/Anniversary';
 import BirthdayButton, { HusbandCountdown } from './ui/Birthday';
 import DailyFlowerButton from './ui/DailyFlower';
 import { FactPanel, SettingsPanel, MemoriesPanel, EmptyTank, WelcomeHint, Toasts } from './ui/Panels';
+import { playDive } from './state/cinema';
 import { useStore, tickStats, save, announceLosses } from './state/store';
 
 function useGameLoop() {
@@ -96,6 +97,7 @@ export default function App() {
   const panel = useStore((s) => s.panel);
   const daylight = useStore((s) => s.daylight);
   const lily = useStore((s) => s.settings.lilyTheme);
+  const calmMode = useStore((s) => s.settings.calmMode);
   // Calm by default: the buttons fade after 6 quiet seconds (20 with the setting off).
   const calmUi = useStore((s) => s.settings.calmUi ?? true);
   const idle = useIdle(calmUi ? 6000 : 20000);
@@ -106,6 +108,14 @@ export default function App() {
       <div className="sky sky-night" aria-hidden="true" />
       <Aquarium />
       <div className="aquarium-vignette" aria-hidden="true" />
+      {/* The once-a-day dive: bright surface light and a rush of bubbles as the view sinks in. */}
+      {playDive && !calmMode && (
+        <div className="dive-veil" aria-hidden="true">
+          {Array.from({ length: 18 }, (_, i) => (
+            <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 6) * 0.12}s`, '--s': `${8 + (i % 4) * 5}px` }} />
+          ))}
+        </div>
+      )}
       <FishLabels />
       <HUD />
       <SubControls />

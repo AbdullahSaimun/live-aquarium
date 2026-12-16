@@ -90,6 +90,15 @@ function pickWanderTarget(rt, fish, mood) {
   const t = rt.target;
   rt.anemone = false;
   rt.resting = false;
+  // Fresh lines in the sand: a curious fish noses down to see what was written.
+  const art = world.sandArt;
+  if (world.time - art.time < 15 && mood !== 'sleepy' && Math.random() < 0.35) {
+    t.set(art.x + rand(-0.5, 0.5), world.floorY + rand(0.45, 0.8), art.z + rand(-0.2, 0.3));
+    rt.look.set(art.x, world.floorY, art.z);
+    rt.lookTime = 3;
+    rt.retarget = rand(3, 5) / rt.tempo;
+    return;
+  }
   const lamp = world.lantern;
   if (lamp.glow > 0.4 && mood !== 'scared' && Math.random() < 0.7) {
     // The night lantern: drift slowly round its warm glow, like fish under a dock light.

@@ -18,7 +18,7 @@ export function touchReef(x, z) {
   t.x = x;
   t.z = z;
   t.time = world.time;
-  sfx('squeak');
+  sfx('note');
 }
 
 const FLOOR = world.floorY;

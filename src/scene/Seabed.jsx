@@ -4,6 +4,8 @@ import { useFrame } from '@react-three/fiber';
 import { world } from '../sim/world';
 import { ROCKS, SAND_DROP, SAND_Z, sandRelief, reefTime, reefLight, reefSun, reefFinger, isClear } from './reefLayout';
 import { queueEffect } from '../sim/world';
+import { sfx } from '../state/store';
+import { sandPen } from './SandWriting';
 
 const sandVertex = /* glsl */ `
   attribute float aShade;
@@ -232,9 +234,20 @@ export default function Seabed() {
         geometry={sandGeo}
         material={sandMat}
         position={[0, world.floorY - SAND_DROP, SAND_Z]}
+        // Press and drag to write in the sand; a plain tap puffs sand (and may wake a goby).
+        onPointerDown={(e) => {
+          if (e.point.z < -3.5 || e.button > 0) return;
+          sandPen.start(e.point);
+        }}
+        onPointerMove={(e) => {
+          if (!sandPen.down) return;
+          e.stopPropagation(); // writing, not leading fish around
+          if (e.point.z > -3.5) sandPen.move(e.point);
+        }}
         onClick={(e) => {
           if (e.delta > 10 || e.point.z < -6) return;
           queueEffect('sand', e.point, 14); // a soft puff of sand where the seabed is touched
+          sfx('noteLow');
           // Now and then a goby peeks out of its burrow right there (never twice at once).
           const peek = world.sandPeek;
           const busy = world.time - peek.time < 4.5;

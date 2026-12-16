@@ -2,12 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { useStore, selectFish, getState } from '../state/store';
+import * as THREE from 'three';
 import { world } from '../sim/world';
+import { playDive, DIVE_TIME, quietFor, TOUR_AFTER } from '../state/cinema';
+
+const camGoal = new THREE.Vector3();
+const lookGoal = new THREE.Vector3();
 import Seabed from './Seabed';
 import DepthLayers from './DepthLayers';
 import TouchRipples from './TouchRipples';
 import Lantern from './Lantern';
 import Goby from './Goby';
+import GlowTrail from './GlowTrail';
+import SandWriting from './SandWriting';
 import Coral from './Coral';
 import Plants from './Plants';
 import Bubbles from './Bubbles';
@@ -78,6 +85,10 @@ function CameraRig({ calm }) {
   const inset = useRef(0); // eased towards world.viewInset, so tucking the rail glides
   const applied = useRef(NaN);
   const zoomOut = useRef(1); // portrait screens step back a little to win back the rail's width
+  const look = useRef(new THREE.Vector3(0, -0.2, 0)); // where the camera looks, eased
+  const tour = useRef({ on: false, start: 0, shot: -1, kind: 'wide', fish: null, dir: 1 });
+  // The dive waits for smooth frames (the first ones compile shaders), then runs on its own clock.
+  const dive = useRef(playDive && !calm ? { t: 0, smooth: 0 } : null);
 
   useEffect(() => {
     applied.current = NaN; // screen size changed: re-apply the offset and bounds
@@ -101,18 +112,101 @@ function CameraRig({ calm }) {
       world.bounds.maxX = maxX;
     }
 
-    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 2);
-    // Lean gently towards the fish whose card is open.
-    const sel = calm ? null : world.runtime.get(getState().selectedId);
-    // The camera breathes: a slow drift, as if floating in the water in front of the reef.
+    const dtc = Math.min(dt, 0.1);
     const t = world.time;
-    const drift = calm ? 0 : 1;
-    const px = calm ? 0 : state.pointer.x * 0.6 + (sel ? sel.pos.x * 0.12 : 0) + Math.sin(t * 0.07) * 0.28 * drift;
-    const py = calm ? 0 : state.pointer.y * 0.3 + (sel ? sel.pos.y * 0.06 : 0) + Math.sin(t * 0.05 + 1.3) * 0.12 * drift;
-    camera.position.x += (px - camera.position.x) * k;
-    camera.position.y += (0.4 + py - camera.position.y) * k;
-    camera.position.z += (camZ * zoomOut.current - camera.position.z) * k;
-    camera.lookAt(0, -0.2, 0);
+    const st = getState();
+    const elapsed = state.clock.elapsedTime;
+
+    // --- The idle tour: after a long quiet spell, the camera glides round the reef by itself.
+    const touring =
+      !calm &&
+      !st.panel &&
+      !st.selectedId &&
+      !st.creatureId &&
+      !st.subDriving &&
+      !st.settings.observeMode &&
+      quietFor() > TOUR_AFTER &&
+      !dive.current &&
+      !document.querySelector('.love-overlay, .card, .welcome-backdrop');
+    if (touring !== tour.current.on) {
+      tour.current.on = touring;
+      tour.current.start = elapsed;
+      tour.current.shot = -1;
+      document.documentElement.toggleAttribute('data-tour', touring);
+    }
+
+    let k = 1 - Math.exp(-dtc * 2);
+    if (touring) {
+      const T = tour.current;
+      const SHOT = 16;
+      const shot = Math.floor((elapsed - T.start) / SHOT);
+      const u = ((elapsed - T.start) % SHOT) / SHOT; // 0..1 through this shot
+      if (shot !== T.shot) {
+        T.shot = shot;
+        const fish = [...world.runtime.values()];
+        T.fish = fish.length ? fish[Math.floor(Math.random() * fish.length)] : null;
+        T.kind = ['glide', T.fish ? 'follow' : 'wide', 'lookUp', 'follow', 'wide'][shot % 5];
+        if (T.kind === 'follow' && !T.fish) T.kind = 'wide';
+        T.dir = Math.random() < 0.5 ? -1 : 1;
+      }
+      const L = Math.min(4, world.bounds.maxX);
+      if (T.kind === 'glide') {
+        // Low along the reef, left to right, looking down into the coral.
+        const x = T.dir * (u * 2 - 1) * L;
+        camGoal.set(x, -0.5, 4.4);
+        lookGoal.set(x + T.dir * 1.4, -1.7, -1.6);
+      } else if (T.kind === 'follow') {
+        // Swim alongside one fish, a little behind and above it.
+        const p = T.fish.pos;
+        // Kept in front of the swim zone, so other fish rarely pass between camera and subject.
+        camGoal.set(p.x - Math.sin(T.fish.yaw) * 1.0, p.y + 0.35, Math.max(p.z + 3.6, 6));
+        lookGoal.copy(p);
+      } else if (T.kind === 'lookUp') {
+        // Down on the sand, gazing up at the light coming through the surface.
+        camGoal.set(Math.sin(u * Math.PI * 2) * 0.8, -1.7, 7.4);
+        lookGoal.set(T.dir * 0.6, 3.2, -3.5);
+      } else {
+        // Pulled back, drifting slowly across the whole tank.
+        camGoal.set(T.dir * Math.sin(u * Math.PI) * 1.6, 0.9, camZ * zoomOut.current + 2.2);
+        lookGoal.set(0, -0.5, 0);
+      }
+      k = 1 - Math.exp(-dtc * (T.kind === 'follow' ? 0.9 : 0.45));
+    } else {
+      // Lean gently towards the fish whose card is open.
+      const sel = calm ? null : world.runtime.get(st.selectedId);
+      // The camera breathes: a slow drift, as if floating in the water in front of the reef.
+      const px = calm ? 0 : state.pointer.x * 0.6 + (sel ? sel.pos.x * 0.12 : 0) + Math.sin(t * 0.07) * 0.28;
+      const py = calm ? 0 : state.pointer.y * 0.3 + (sel ? sel.pos.y * 0.06 : 0) + Math.sin(t * 0.05 + 1.3) * 0.12;
+      camGoal.set(px, 0.4 + py, camZ * zoomOut.current);
+      lookGoal.set(0, -0.2, 0);
+    }
+
+    // --- The dive-in opening: start above the surface and sink down into the tank.
+    const D = dive.current;
+    if (D) {
+      D.smooth = dt < 0.08 ? D.smooth + 1 : 0;
+      if (D.smooth >= 4 || D.t > 0) D.t += Math.min(dt, 0.1);
+    }
+    if (D && D.t < DIVE_TIME) {
+      const e = D.t / DIVE_TIME;
+      document.documentElement.style.setProperty('--dive', e.toFixed(3));
+      if (D.t > 0) document.documentElement.setAttribute('data-diving', '');
+      const ease = 1 - (1 - e) ** 3;
+      camera.position.set(camGoal.x, THREE.MathUtils.lerp(5.6, camGoal.y, ease), THREE.MathUtils.lerp(camGoal.z - 3, camGoal.z, ease));
+      look.current.set(0, THREE.MathUtils.lerp(4.2, -0.2, Math.min(1, ease * 1.15)), THREE.MathUtils.lerp(-2, 0, ease));
+      camera.lookAt(look.current);
+      camera.rotateZ(Math.sin(e * Math.PI) * 0.04);
+      return;
+    }
+    if (D) {
+      dive.current = null;
+      document.documentElement.removeAttribute('data-diving');
+      document.documentElement.setAttribute('data-dived', '');
+    }
+
+    camera.position.lerp(camGoal, k);
+    look.current.lerp(lookGoal, k);
+    camera.lookAt(look.current);
     if (!calm) camera.rotateZ(Math.sin(t * 0.06 + 0.4) * 0.006); // the gentlest sway
     if (world.shake > 0.002) {
       camera.position.x += (Math.random() - 0.5) * world.shake * 0.5;
@@ -169,6 +263,8 @@ export default function Aquarium() {
       <TouchRipples />
       <Lantern />
       <Goby />
+      <GlowTrail />
+      <SandWriting />
       <Seabed />
       <Rocks />
       <Decorations calm={calm} />
