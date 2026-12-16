@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore, sfx, toast } from '../state/store';
 import { BOUQUET, BOUQUET_EXTRAS, keepBouquet } from '../data/flowers';
 import { LilyHead, FlowerHead } from './flowers/Painted';
-import { bnNumber } from '../data/birthday';
-
-const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th');
+import { bnNumber, ordinal } from '../data/birthday';
 
 // Where each lily sits in the fan: x, y of the flower head, tilt (degrees), size.
 const FAN = [

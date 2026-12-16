@@ -13,7 +13,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // A one-off burst of paper confetti; give it a new `key` to fire again.
-function Confetti({ count = 36 }) {
+const PARTY_COLORS = ['#ff7eb6', '#ffd23f', '#7ee0b5', '#8fd3ff', '#c9a7ff', '#ff9f5a'];
+// Gold, blush and cream, to match the cake's night velvet.
+const GOLD_COLORS = ['#f3c896', '#e58aab', '#fbf0e4', '#d9a55c', '#ffd9e8', '#c97e98'];
+
+function Confetti({ count = 36, colors = PARTY_COLORS }) {
   const bits = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({
@@ -21,10 +25,10 @@ function Confetti({ count = 36 }) {
         y: rand(-220, -60),
         r: rand(-540, 540),
         delay: rand(0, 0.15),
-        color: ['#ff7eb6', '#ffd23f', '#7ee0b5', '#8fd3ff', '#c9a7ff', '#ff9f5a'][i % 6],
+        color: colors[i % colors.length],
         round: i % 3 === 0,
       })),
-    [count],
+    [count, colors],
   );
   return (
     <div className="bday-confetti" aria-hidden="true">
@@ -137,74 +141,125 @@ function Cake({ age, onDone }) {
     setStage('cut');
   };
 
+  const lang = useStore((st) => st.settings.factLang);
+  const bn = lang === 'bn';
+  const n = (v) => (bn ? bnNumber(v) : v);
   const hint = {
-    light: `Tap each candle to light it 🕯️ (${lit}/${layout.length})`,
-    wish: 'Close your eyes and make a wish… 🤫',
-    blow: 'Now blow out the candles! 💨',
-    cheer: 'Hooray! 🎉 Tap the cake to cut a slice',
-    cut: 'A slice just for you 🍰',
+    light: bn ? 'প্রতিটা মোমবাতি ছুঁয়ে জ্বালাও' : 'Tap each candle to light it',
+    wish: bn ? 'চোখ বন্ধ করো, একটা ইচ্ছে করো…' : 'Close your eyes and make a wish…',
+    blow: bn ? 'এবার মোমবাতিগুলো নিভিয়ে দাও!' : 'Now blow out the candles!',
+    cheer: bn ? 'শুভ জন্মদিন! কেকটা ছুঁয়ে একটা টুকরো কাটো' : 'Happy birthday! Tap the cake to cut a slice',
+    cut: bn ? 'শুধু তোমার জন্য একটা টুকরো 🍰' : 'A slice just for you 🍰',
   }[stage];
   const TOP = 92; // top of the upper tier
+  const glow = stage === 'light' ? lit / layout.length : stage === 'wish' || stage === 'blow' ? 1 : 0.15;
+  const pearls = (x0, x1, y, r) => Array.from({ length: Math.floor((x1 - x0) / (r * 2.3)) + 1 }, (_, i) => <circle key={i} cx={x0 + i * r * 2.3} cy={y} r={r} fill="url(#pearl)" />);
+  // Sugar roses: a spiral of petals in rose and cream, made like a pâtissier pipes them.
+  const rose = (x, y, s, c = '#c95b7e') => (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <circle r="10" fill={c} />
+      <path d="M-7,2 a7,7 0 0 1 12,-6 a5,5 0 0 1 -6,9 a3,3 0 0 1 2,-6" stroke="rgba(255,255,255,0.45)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <circle r="10" fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth="1" />
+    </g>
+  );
+  const leaf = (x, y, rot) => <path d="M0,0 q8,-6 16,0 q-8,6 -16,0z" transform={`translate(${x} ${y}) rotate(${rot})`} fill="#7da46a" />;
 
   return (
-    <div className={`bday-scene bday-cake-scene${stage === 'wish' ? ' is-wishing' : ''}`}>
-      <p key={stage} className="bday-hint">
+    <div className={`bday-scene bday-cake-scene is-${stage}${stage === 'wish' ? ' is-wishing' : ''}`}>
+      <p className={`flower-eyebrow${bn ? ' bn' : ''}`}>{bn ? `${bnNumber(age)} বছরের জন্মদিনে` : `For your ${ordinal(age)} birthday`}</p>
+      <h2 className="bday-title">{bn ? 'শুভ জন্মদিন, আসমা' : 'Happy birthday, Asma'}</h2>
+      <p key={stage} className={`bday-hint${bn ? ' bn' : ''}`}>
         {hint}
+        {stage === 'light' && (
+          <em className="lily-count">
+            {' '}
+            {n(lit)} / {n(layout.length)}
+          </em>
+        )}
       </p>
       <div className={`bday-cake${puff ? ' is-puffed' : ''}`} key={`puff${puff}`}>
-        <svg viewBox="0 0 240 230" role="img" aria-label="Birthday cake" onClick={cut}>
+        <svg viewBox="0 -10 240 256" role="img" aria-label="Birthday cake" onClick={cut}>
           <defs>
             <radialGradient id="flameGlow">
               <stop offset="0" stopColor="#fff3b0" />
               <stop offset="1" stopColor="#ffb02e" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="tierA" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#ffd1e3" />
-              <stop offset="1" stopColor="#ffa9c9" />
+            <radialGradient id="candleLight">
+              <stop offset="0" stopColor="#ffd59a" stopOpacity="0.55" />
+              <stop offset="0.5" stopColor="#ffb27a" stopOpacity="0.16" />
+              <stop offset="1" stopColor="#ffb27a" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="tierA" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#c97e98" />
+              <stop offset="0.35" stopColor="#eab0c3" />
+              <stop offset="0.7" stopColor="#e19db4" />
+              <stop offset="1" stopColor="#b86e89" />
             </linearGradient>
-            <linearGradient id="tierB" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#fff6e8" />
-              <stop offset="1" stopColor="#ffe2c2" />
+            <linearGradient id="tierB" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#e5cdb6" />
+              <stop offset="0.35" stopColor="#fbf0e4" />
+              <stop offset="0.7" stopColor="#f4e3d1" />
+              <stop offset="1" stopColor="#d9bea4" />
             </linearGradient>
+            <linearGradient id="cakeGold" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#fbe7bd" />
+              <stop offset="0.5" stopColor="#d9a55c" />
+              <stop offset="1" stopColor="#f2cf8f" />
+            </linearGradient>
+            <linearGradient id="cakeGoldH" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#b9853f" />
+              <stop offset="0.4" stopColor="#f8dfab" />
+              <stop offset="1" stopColor="#b9853f" />
+            </linearGradient>
+            <radialGradient id="pearl" cx="0.35" cy="0.35" r="0.7">
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#e9d8cc" />
+            </radialGradient>
           </defs>
-          {/* plate */}
-          <ellipse cx="120" cy="212" rx="108" ry="12" fill="#ffffff" stroke="#f3d6e2" strokeWidth="2" />
-          {/* bottom tier with drippy icing */}
-          <rect x="30" y="142" width="180" height="68" rx="14" fill="url(#tierA)" />
-          <path d="M30 156 q0 -14 14 -14 h152 q14 0 14 14 v6 q-8 0 -10 10 q-3 10 -9 0 q-4 -10 -12 -2 q-6 14 -12 2 q-5 -10 -13 0 q-6 12 -13 0 q-5 -9 -13 1 q-6 12 -12 0 q-5 -10 -13 -1 q-7 13 -13 0 q-4 -9 -12 0 q-6 12 -12 1 q-5 -10 -14 -2 z" fill="#ffffff" />
-          {[50, 74, 100, 128, 152, 180, 196].map((x, i) => (
-            <rect key={x} x={x} y={182 + (i % 3) * 7} width="7" height="3" rx="1.5" fill={['#ffd23f', '#7ee0b5', '#8fd3ff', '#c9a7ff'][i % 4]} transform={`rotate(${(i * 37) % 60 - 30} ${x} ${185})`} />
-          ))}
-          {/* top tier */}
-          <rect x="58" y={TOP} width="124" height="54" rx="12" fill="url(#tierB)" />
-          <path d={`M58 ${TOP + 12} q0 -12 12 -12 h100 q12 0 12 12 v4 q-7 0 -9 8 q-3 8 -8 0 q-4 -8 -10 -1 q-5 11 -10 1 q-4 -8 -11 0 q-5 10 -11 0 q-4 -7 -11 1 q-5 10 -10 0 q-4 -8 -11 -1 q-6 10 -11 0 q-3 -6 -10 -2 z`} fill="#ff9cc2" />
-          {/* a tiny fondant fish swimming on the cake */}
-          <g transform={`translate(104 ${TOP + 34})`}>
-            <path d="M0 0 l-9 -6 v12 z" fill="#ff8a3d" />
-            <ellipse cx="14" cy="0" rx="14" ry="8" fill="#ff8a3d" />
-            <rect x="10" y="-8" width="4" height="16" fill="#fff" />
-            <circle cx="22" cy="-2" r="2" fill="#1d1b33" />
-          </g>
+          {/* candlelight warms the velvet around the cake */}
+          <circle cx="120" cy="80" r="150" fill="url(#candleLight)" className="cake-light" style={{ opacity: glow }} />
+          {/* gold cake stand */}
+          <ellipse cx="120" cy="240" rx="44" ry="6" fill="url(#cakeGoldH)" />
+          <path d="M108,216 C110,226 104,232 100,238 L140,238 C136,232 130,226 132,216 Z" fill="url(#cakeGoldH)" />
+          <ellipse cx="120" cy="214" rx="110" ry="10" fill="url(#cakeGoldH)" />
+          <ellipse cx="120" cy="211" rx="104" ry="7" fill="#f6e2bb" opacity="0.6" />
+          {/* bottom tier: dusty rose, a cream drip, a gold ribbon and a row of pearls */}
+          <rect x="30" y="142" width="180" height="68" rx="10" fill="url(#tierA)" />
+          <path d="M30 156 q0 -14 14 -14 h152 q14 0 14 14 v6 q-8 0 -10 10 q-3 10 -9 0 q-4 -10 -12 -2 q-6 14 -12 2 q-5 -10 -13 0 q-6 12 -13 0 q-5 -9 -13 1 q-6 12 -12 0 q-5 -10 -13 -1 q-7 13 -13 0 q-4 -9 -12 0 q-6 12 -12 1 q-5 -10 -14 -2 z" fill="#fbf0e4" />
+          <rect x="30" y="186" width="180" height="5" fill="url(#cakeGold)" />
+          {pearls(36, 206, 207, 3)}
+          {/* top tier: cream, with a gold drip and pearls */}
+          <rect x="58" y={TOP} width="124" height="54" rx="10" fill="url(#tierB)" />
+          <path d={`M58 ${TOP + 12} q0 -12 12 -12 h100 q12 0 12 12 v4 q-7 0 -9 8 q-3 8 -8 0 q-4 -8 -10 -1 q-5 11 -10 1 q-4 -8 -11 0 q-5 10 -11 0 q-4 -7 -11 1 q-5 10 -10 0 q-4 -8 -11 -1 q-6 10 -11 0 q-3 -6 -10 -2 z`} fill="url(#cakeGold)" />
+          {pearls(63, 178, TOP + 52, 2.4)}
+          {/* a cascade of sugar roses down the side */}
+          {leaf(160, TOP + 26, -20)}
+          {leaf(46, 168, 200)}
+          {rose(166, TOP + 20, 0.9)}
+          {rose(176, TOP + 34, 0.7, '#f3d6c4')}
+          {rose(190, 152, 0.8, '#e7a3ba')}
+          {rose(52, 162, 0.85)}
+          {rose(40, 176, 0.65, '#f3d6c4')}
           {/* candles */}
           {layout.map((c, i) => {
             const state = flames[i];
             const big = !!c.digit;
-            const top = big ? TOP - 44 : TOP - 30;
+            const top = big ? TOP - 44 : TOP - 34;
             return (
               <g key={i} className={`bday-candle${state === 'unlit' && stage === 'light' ? ' is-ready' : ''}`} onClick={(e) => (e.stopPropagation(), light(i))}>
                 {big ? (
-                  <text x={c.x} y={TOP + 2} textAnchor="middle" className="bday-number">
+                  <text x={c.x} y={TOP + 2} textAnchor="middle" className="bday-number" fill="url(#cakeGold)">
                     {c.digit}
                   </text>
                 ) : (
                   <>
-                    <rect x={c.x - 3.5} y={top} width="7" height={TOP - top + 2} rx="2" fill="#8fd3ff" />
-                    {[0, 1, 2].map((k) => (
-                      <rect key={k} x={c.x - 3.5} y={top + 5 + k * 9} width="7" height="3" fill="#fff" transform={`skewY(-20)`} style={{ transformOrigin: `${c.x}px ${top + 6 + k * 9}px` }} />
+                    <rect x={c.x - 3} y={top} width="6" height={TOP - top + 2} rx="2" fill="#fbf0e4" />
+                    {[0, 1, 2, 3].map((k) => (
+                      <rect key={k} x={c.x - 3} y={top + 4 + k * 8} width="6" height="2" fill="#d9a55c" transform="skewY(-20)" style={{ transformOrigin: `${c.x}px ${top + 5 + k * 8}px` }} />
                     ))}
                   </>
                 )}
-                <line x1={c.x} y1={top} x2={c.x} y2={top - 6} stroke="#5a3a2a" strokeWidth="1.6" strokeLinecap="round" />
+                <line x1={c.x} y1={top} x2={c.x} y2={top - 6} stroke="#3a2a22" strokeWidth="1.4" strokeLinecap="round" />
                 {state === 'lit' && <Flame x={c.x} y={top - 5} />}
                 {state === 'out' && <Smoke x={c.x} y={top - 8} />}
                 {/* generous invisible tap area */}
@@ -212,34 +267,37 @@ function Cake({ age, onDone }) {
               </g>
             );
           })}
-          {/* the cut slice slides out to the side */}
+          {/* the cut slice slides out onto the stand */}
           {sliced && (
             <g className="bday-slice">
-              <path d="M180 196 l40 -16 v26 l-40 10 z" fill="#ffa9c9" />
-              <path d="M180 196 l40 -16 l-6 -6 l-40 14 z" fill="#ffffff" />
-              <path d="M180 216 l40 -10" stroke="#ff7eb6" strokeWidth="2" />
+              <path d="M184 200 l40 -14 v22 l-40 10 z" fill="#e19db4" />
+              <path d="M184 206 l40 -12" stroke="#fbf0e4" strokeWidth="3" />
+              <path d="M184 200 l40 -14 l-6 -6 l-40 14 z" fill="#fbf0e4" />
+              <path d="M184 218 l40 -10" stroke="#d9a55c" strokeWidth="1.5" />
             </g>
           )}
         </svg>
       </div>
-      {stage === 'light' && (
-        <button className="link-btn bday-skip" onClick={lightAll}>
-          Light them all ✨
-        </button>
-      )}
-      {stage === 'blow' && (
-        <button className="btn-love bday-blow" onClick={blow}>
-          💨 Blow!
-        </button>
-      )}
-      {(stage === 'cheer' || stage === 'cut') && (
-        <>
-          <Confetti key="cheer" count={44} />
-          <button className="btn-love" onClick={onDone}>
-            Open your wish jar ✨
+      <div className="flower-actions cake-actions">
+        {stage === 'light' && (
+          <button className="link-btn bday-skip" onClick={lightAll}>
+            {bn ? 'সবগুলো জ্বালাও ✨' : 'Light them all ✨'}
           </button>
-        </>
-      )}
+        )}
+        {stage === 'blow' && (
+          <button className="btn-love bday-blow" onClick={blow}>
+            {bn ? 'ফুঁ দাও! 💨' : 'Blow! 💨'}
+          </button>
+        )}
+        {(stage === 'cheer' || stage === 'cut') && (
+          <>
+            <Confetti key="cheer" count={44} colors={GOLD_COLORS} />
+            <button className="btn-love" onClick={onDone}>
+              {bn ? 'ইচ্ছের বয়াম খোলো ✨' : 'Open your wish jar ✨'}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

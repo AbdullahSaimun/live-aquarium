@@ -5265,3 +5265,152 @@ input:focus-visible {
   line-height: 1.3;
   padding-top: 4px;
 }
+
+/* ================= Birthday cake: a pâtisserie piece on the same night velvet ================= */
+.bday-overlay:has(.bday-cake-scene) {
+  background: radial-gradient(ellipse at 50% 40%, rgba(60, 24, 58, 0.72), rgba(10, 6, 16, 0.86));
+}
+.bday-overlay:has(.bday-cake-scene) .love-hearts {
+  opacity: 0.4;
+}
+.app .love-card.bday-card:has(.bday-cake-scene),
+.app[data-theme='lily'] .love-card.bday-card:has(.bday-cake-scene) {
+  --fl-ink: #f8eaf0;
+  --fl-soft: #c7b0c0;
+  --fl-gold: #e9c58f;
+  background: radial-gradient(ellipse 90% 60% at 50% 42%, #3d2242 0%, #261a33 55%, #17121f 100%);
+  border: 1px solid rgba(233, 197, 143, 0.3);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), inset 0 0 0 6px rgba(255, 255, 255, 0.02), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--fl-ink);
+}
+.bday-card:has(.bday-cake-scene) .card-close {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fl-ink);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bday-card:has(.bday-cake-scene) .bday-steps i {
+  background: rgba(255, 255, 255, 0.14);
+}
+.bday-card:has(.bday-cake-scene) .bday-steps i.is-on {
+  background: linear-gradient(90deg, #f3c896, #e58aab);
+}
+.bday-card:has(.bday-cake-scene) :is(.bday-back, .bday-skip) {
+  color: var(--fl-gold);
+}
+.bday-cake-scene {
+  gap: 4px;
+}
+.bday-cake-scene .bday-title {
+  margin: 0;
+  padding-top: 4px;
+  line-height: 1.3;
+  font-size: clamp(26px, 6vw, 34px);
+  background: linear-gradient(90deg, #f3c896, #ffd9e8, #e58aab);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.bday-cake-scene .bday-hint {
+  font-weight: 600;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  color: var(--fl-soft);
+}
+.bday-cake-scene .bday-cake {
+  width: min(290px, 74vw);
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.4));
+}
+.bday-cake-scene .cake-light {
+  transition: opacity 0.9s ease;
+}
+.bday-cake-scene.is-wish .cake-light,
+.bday-cake-scene.is-blow .cake-light {
+  animation: candle-breathe 1.6s ease-in-out infinite;
+}
+@keyframes candle-breathe {
+  50% {
+    opacity: 0.8;
+  }
+}
+.bday-cake-scene .bday-number {
+  stroke: rgba(90, 50, 20, 0.35);
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+/* The wish: the velvet darkens until only the candlelight is left. */
+.bday-cake-scene::before {
+  background: radial-gradient(circle at 50% 55%, transparent 28%, rgba(8, 4, 14, 0.72) 72%);
+}
+.bday-cake-scene.is-wishing .bday-hint {
+  color: #ffe9c4;
+}
+.bday-cake-scene .cake-actions {
+  min-height: 48px;
+  margin-top: 2px;
+}
+.bday-cake-scene .link-btn {
+  color: var(--fl-gold);
+  font-size: 14px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 197, 143, 0.35);
+}
+.bday-cake-scene .link-btn:hover {
+  background: rgba(233, 197, 143, 0.1);
+}
+.bday-cake-scene .btn-love {
+  min-height: 46px;
+  font-size: 15px;
+  background: linear-gradient(135deg, #f3c896, #e58aab);
+  color: #2b1326;
+  box-shadow: 0 8px 22px rgba(229, 138, 171, 0.28);
+}
+/* Blowing is a cool, airy breath against all that warm gold. */
+.bday-cake-scene .bday-blow {
+  min-width: 170px;
+  font-size: 17px;
+  background: rgba(190, 225, 255, 0.12);
+  color: #e3f2ff;
+  border: 1px solid rgba(190, 225, 255, 0.5);
+  box-shadow: 0 0 24px rgba(150, 200, 255, 0.25);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .love-card.bday-card:has(.bday-cake-scene) {
+    width: min(700px, 100%);
+    padding: 10px 16px 12px;
+  }
+  .bday-cake-scene {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 18px;
+    align-items: center;
+    justify-items: center;
+    row-gap: 4px;
+  }
+  .bday-cake-scene > * {
+    grid-column: 2;
+  }
+  .bday-cake-scene > .bday-cake {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+    width: calc((100dvh - 70px) * 0.94);
+  }
+  .bday-cake-scene .bday-title {
+    font-size: 24px;
+  }
+  .bday-card:has(.bday-cake-scene) .bday-back {
+    position: absolute;
+    right: 18px;
+    bottom: 8px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bday-cake-scene .cake-light {
+    animation: none;
+  }
+}
+/* Falling confetti stays inside the card instead of briefly making it scroll. */
+.bday-card:has(.bday-cake-scene) .bday-step {
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
