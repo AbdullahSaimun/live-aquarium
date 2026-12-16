@@ -96,7 +96,9 @@ export default function App() {
   const panel = useStore((s) => s.panel);
   const daylight = useStore((s) => s.daylight);
   const lily = useStore((s) => s.settings.lilyTheme);
-  const idle = useIdle(20000);
+  // Calm by default: the buttons fade after 6 quiet seconds (20 with the setting off).
+  const calmUi = useStore((s) => s.settings.calmUi ?? true);
+  const idle = useIdle(calmUi ? 6000 : 20000);
   return (
     <div className="app" data-theme={lily ? 'lily' : undefined} data-time={daylight} data-idle={idle && !panel ? '' : undefined}>
       {/* Water colour layers behind the 3D scene, cross-faded for sunset and night. */}

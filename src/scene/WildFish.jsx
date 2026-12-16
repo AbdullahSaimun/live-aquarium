@@ -134,7 +134,7 @@ function Species({ kit, detail }) {
 
     // Wider screens get more fish; phones and calm mode fewer.
     const wide = THREE.MathUtils.clamp(xMax(0) / 6.2, 0.45, 1.7) * (detail === 'low' ? 0.6 : 1);
-    let want = Math.min(max, Math.max(1, Math.round(def.base * wide)));
+    let want = Math.min(max, Math.max(1, Math.round(def.base * wide * 1.3))); // a livelier reef
     if (def.style === 'pair') want = Math.max(2, want - (want % 2));
     const fish = list.current;
     const staying = fish.filter((f) => !f.leaving).length;

@@ -124,7 +124,8 @@ function initialState() {
     panel: null,
     toasts: [],
     settings: {
-      showNames: true,
+      showNames: false, // names show on the tapped fish; a setting brings them all back
+      calmUi: true, // the buttons fade after a few quiet seconds
       calmMode: false,
       factLang: 'bn',
       sound: true,
@@ -200,7 +201,9 @@ function initialState() {
     memorial,
     lostWhileAway: lost,
     newcomers,
-    settings: { ...base.settings, ...(save.settings || {}) },
+    // The 2026 calm redesign turns name tags off once for saves made before it; after that the
+    // setting is the player's again.
+    settings: { ...base.settings, ...(save.settings || {}), ...(save.settings?.calmUi === undefined ? { showNames: false, calmUi: true } : {}) },
     stats,
     hintDismissed: !!save.hintDismissed,
   };
@@ -260,15 +263,39 @@ export function sfx(name) {
   }
 }
 
-export function toast(text, emoji = '🐠', ms = 3200, className = '') {
-  if (state.toasts.some((t) => t.text === text)) return;
+// One quiet line of messages: a single caption at a time, the rest wait their turn (at most three).
+const toastQueue = [];
+let toastShowing = false;
+
+function showNextToast() {
+  const next = toastQueue.shift();
+  if (!next) {
+    toastShowing = false;
+    return;
+  }
+  toastShowing = true;
   const id = ++toastId;
-  state.toasts = [...state.toasts.slice(-2), { id, text, emoji, className }];
+  state.toasts = [{ id, ...next }];
   emit();
   setTimeout(() => {
     state.toasts = state.toasts.filter((t) => t.id !== id);
     emit();
-  }, ms);
+    setTimeout(showNextToast, 350); // a breath between captions
+  }, next.ms);
+}
+
+export function toast(text, emoji = '🐠', ms = 3200, className = '') {
+  if (state.toasts.some((t) => t.text === text) || toastQueue.some((t) => t.text === text)) return;
+  if (toastQueue.length >= 3) toastQueue.shift(); // old news gives way
+  toastQueue.push({ text, emoji, ms, className });
+  if (!toastShowing) showNextToast();
+}
+
+// A soft, short reply to a button that can't do anything right now. Never queues: if something
+// is already being said, it simply stays quiet.
+export function murmur(text, emoji = '🐠') {
+  if (toastShowing) return;
+  toast(text, emoji, 2200, 'is-murmur');
 }
 
 // ---------- actions ----------
@@ -530,11 +557,11 @@ export function setSetting(key, value) {
 function foodCheck() {
   if (!state.fish.length) return false;
   if (!state.fish.some((f) => f.fullness < 0.95)) {
-    toast('Everyone has eaten enough! Let their tummies rest.', '😌');
+    murmur('Their tummies are full 😌', '😌');
     return false;
   }
   if (activePellets().length >= 8) {
-    toast('Let them finish the food first. Extra food makes the water dirty!', '🧽');
+    murmur('Let them finish this food first', '🧽');
     return false;
   }
   return true;
@@ -620,8 +647,7 @@ export function eatPellet(fish, pellet) {
   if (fish.fullness >= 0.99) {
     const rt = world.runtime.get(fish.id);
     if (rt) rt.emoteOverride = { type: 'full', time: 2.5 };
-    if (fish.id === state.selectedId) toast(`${fish.name} has eaten enough. Yum!`, '😋');
-    else if (state.fish.every((f) => f.fullness >= 0.95)) toast('Everyone has eaten enough. Great job!', '😋');
+    if (fish.id === state.selectedId) murmur(`${fish.name} is full. Yum!`, '😋');
   }
 
   maybeHaveBaby(fish);
@@ -734,7 +760,7 @@ export function adoptFish() {
   state.panel = null;
   emit();
   save();
-  toast('New fish friends moved in! Remember to feed them.', '🐠', 4000);
+  toast('New fish friends moved in!', '🐠', 4000);
 }
 
 function killFish(fish) {
@@ -779,16 +805,16 @@ function asmaSays(lines) {
 
 export function inviteAsma() {
   if (!state.fish.length) {
-    toast('Adopt some fish first, then Asma can visit!', '👧');
+    murmur('Adopt a fish first, then Asma can visit', '👧');
     return;
   }
   if (state.asma.phase !== 'idle') {
-    toast('Asma is already swimming with the fish! 🏊‍♀️', '💕');
+    return;
     return;
   }
   const wait = Math.ceil(state.asma.restUntil - nowSec());
   if (wait > 0) {
-    toast(`Asma is catching her breath. Ready in ${wait}s! 😮‍💨`, '👧');
+    murmur(`Asma is resting, back in ${wait}s`, '👧');
     return;
   }
   startVisit();
@@ -839,7 +865,6 @@ export function asmaEvent(event) {
     const now = nowSec();
     state.asma = { visible: false, phase: 'idle', line: '', restUntil: now + ASMA_REST, missUntil: now + ASMA_MISSED };
     world.asma.missing = true;
-    toast('The fish miss Asma already! Tap 👧 Asma to call her back.', '🥺', 5000);
     save();
   }
   emit();
@@ -904,19 +929,19 @@ let lastFaintToast = -Infinity;
 
 export function summonShark() {
   if (!state.fish.length) {
-    toast('There are no fish for the shark to chase!', '🦈');
+    return;
     return;
   }
   if (world.shark.phase !== 'idle') {
-    toast('The shark is already here! Tap it to chase it away!', '🦈');
+    return;
     return;
   }
   if (state.asma.phase !== 'idle') {
-    toast('The shark is too scared of Asma to come in!', '👧');
+    murmur('The shark is shy of Asma', '🦈');
     return;
   }
   if (subActive()) {
-    toast('The shark is shy of the submarine. Try again when it has gone!', '🚢');
+    murmur('The shark is shy of the submarine', '🦈');
     return;
   }
   startShark();
@@ -1121,7 +1146,7 @@ export function toggleSubmarine() {
   if (s.phase === 'driving') return sendSubmarineHome();
   if (s.phase === 'cruising') return tapSubmarine();
   if (s.phase === 'leaving' || world.shark.phase !== 'idle') {
-    toast('Wait a moment, then call the submarine again!', '🚢');
+    murmur('The submarine will be back soon', '🚢');
     return undefined;
   }
   summonSub(world.bounds.maxX + 1.5);

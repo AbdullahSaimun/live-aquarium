@@ -6,11 +6,10 @@ import { world } from '../sim/world';
 import { sharkActive } from '../sim/sharkBrain';
 import { tmpObj, tmpColor } from './reefLayout';
 
-const Z = -5.6; // far behind the pet fish, in front of the rock wall
+const BACK_Z = -5.6; // far behind the pet fish, in front of the rock wall
 const DEPTH = 0.9;
 const Y_MIN = -1.6;
 const Y_MAX = 1.9;
-const SILVER = new THREE.Color('#d6e6ef');
 const FLASH = new THREE.Color('#ffffff');
 const up = new THREE.Vector3(0, 1, 0);
 const fwd = new THREE.Vector3(1, 0, 0);
@@ -36,8 +35,12 @@ function fishGeometry() {
 
 // A shoal of tiny silver fish that swims as one flock far in the background. They follow a slow
 // wandering leader, keep a little space, swerve away from the shark, and glint as they turn.
-export default function FishSchool({ detail = 'high', calm }) {
-  const count = detail === 'low' || calm ? 25 : 40;
+// `z` picks the layer: the default silver shoal lives far back; a second, golden shoal can swim at
+// mid-depth among the pets, parting around them and around a sweeping finger.
+export default function FishSchool({ detail = 'high', calm, z = BACK_Z, color = '#d6e6ef', size = 1, many = 40, few = 25, mingle = false }) {
+  const Z = z;
+  const SILVER = useMemo(() => new THREE.Color(color), [color]);
+  const count = detail === 'low' || calm ? few : many;
   const geo = useMemo(fishGeometry, []);
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.55, roughness: 0.28 }), []);
   useEffect(
@@ -63,7 +66,7 @@ export default function FishSchool({ detail = 'high', calm }) {
   useLayoutEffect(() => {
     fish.forEach((_, i) => mesh.current.setColorAt(i, SILVER));
     if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-  }, [fish]);
+  }, [fish, SILVER]);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
@@ -115,6 +118,21 @@ export default function FishSchool({ detail = 'high', calm }) {
         const d = v.length();
         if (d < 4) steer.addScaledVector(v.normalize(), (4 - d) * 2.5);
       }
+      // Mid-depth shoal: part around the pet fish and around a finger sweeping through.
+      if (mingle) {
+        for (const rt of world.runtime.values()) {
+          v.subVectors(f.pos, rt.pos);
+          const d = v.length();
+          const room = 0.5 + (rt.radius || 0.5);
+          if (d < room) steer.addScaledVector(v.normalize(), (room - d) * 6);
+        }
+        if (world.time - world.finger.time < 0.6) {
+          v.subVectors(f.pos, world.finger.pos);
+          v.z = 0;
+          const d = v.length();
+          if (d < 1.6) steer.addScaledVector(v.normalize(), (1.6 - d) * (4 + world.finger.speed * 0.6));
+        }
+      }
       // Stay in the back layer and inside the tank.
       steer.z += (Z - f.pos.z) * 1.5;
       if (f.pos.y < Y_MIN) steer.y += 1.5;
@@ -147,7 +165,7 @@ export default function FishSchool({ detail = 'high', calm }) {
       f.bank = (f.bank || 0) + (THREE.MathUtils.clamp(-turn / Math.max(dt, 0.001) * 0.25, -0.6, 0.6) - (f.bank || 0)) * Math.min(1, dt * 4);
       tmpObj.rotateX(f.bank);
       tmpObj.rotateY(Math.sin(t * 12 + f.wobble) * 0.18); // a quick tail-beat wiggle
-      tmpObj.scale.setScalar(1);
+      tmpObj.scale.setScalar(size);
       tmpObj.updateMatrix();
       m.setMatrixAt(i, tmpObj.matrix);
     });

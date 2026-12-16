@@ -48,13 +48,16 @@ export default function FishLabels() {
   const showNames = useStore((s) => s.settings.showNames) && !observe;
   const talk = useStore((s) => s.settings.fishTalk) && !observe;
 
+  // Only one fish speaks at a time: the one you tapped, else the first with something to say.
+  const speakers = talk ? fish.filter((f) => world.runtime.get(f.id)?.emote) : [];
+  const speaker = speakers.find((f) => f.id === selectedId) || speakers[0];
   return (
     <div className="fish-labels" aria-hidden="true">
       <AsmaBubble />
       <SharkBubble />
       {fish.map((f) => {
         const emote = world.runtime.get(f.id)?.emote;
-        const e = talk && emote && EMOTES[emote];
+        const e = talk && emote && f === speaker && EMOTES[emote];
         const selected = f.id === selectedId;
         return (
           <div

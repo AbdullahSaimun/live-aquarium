@@ -4,6 +4,8 @@ import { PerformanceMonitor } from '@react-three/drei';
 import { useStore, selectFish, getState } from '../state/store';
 import { world } from '../sim/world';
 import Seabed from './Seabed';
+import DepthLayers from './DepthLayers';
+import TouchRipples from './TouchRipples';
 import Coral from './Coral';
 import Plants from './Plants';
 import Bubbles from './Bubbles';
@@ -100,12 +102,16 @@ function CameraRig({ calm }) {
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 2);
     // Lean gently towards the fish whose card is open.
     const sel = calm ? null : world.runtime.get(getState().selectedId);
-    const px = calm ? 0 : state.pointer.x * 0.6 + (sel ? sel.pos.x * 0.12 : 0);
-    const py = calm ? 0 : state.pointer.y * 0.3 + (sel ? sel.pos.y * 0.06 : 0);
+    // The camera breathes: a slow drift, as if floating in the water in front of the reef.
+    const t = world.time;
+    const drift = calm ? 0 : 1;
+    const px = calm ? 0 : state.pointer.x * 0.6 + (sel ? sel.pos.x * 0.12 : 0) + Math.sin(t * 0.07) * 0.28 * drift;
+    const py = calm ? 0 : state.pointer.y * 0.3 + (sel ? sel.pos.y * 0.06 : 0) + Math.sin(t * 0.05 + 1.3) * 0.12 * drift;
     camera.position.x += (px - camera.position.x) * k;
     camera.position.y += (0.4 + py - camera.position.y) * k;
     camera.position.z += (camZ * zoomOut.current - camera.position.z) * k;
     camera.lookAt(0, -0.2, 0);
+    if (!calm) camera.rotateZ(Math.sin(t * 0.06 + 0.4) * 0.006); // the gentlest sway
     if (world.shake > 0.002) {
       camera.position.x += (Math.random() - 0.5) * world.shake * 0.5;
       camera.position.y += (Math.random() - 0.5) * world.shake * 0.5;
@@ -157,6 +163,8 @@ export default function Aquarium() {
 
       <CameraRig calm={calm} />
       <WaterTap />
+      <DepthLayers />
+      <TouchRipples />
       <Seabed />
       <Rocks />
       <Decorations calm={calm} />
@@ -186,6 +194,8 @@ export default function Aquarium() {
       <Seahorse calm={calm} />
       <Jellyfish calm={calm} />
       <FishSchool detail={detail} calm={calm} />
+      {/* a golden shoal at mid-depth, swimming among the pets */}
+      <FishSchool detail={detail} calm={calm} z={-1.6} color="#ffd77a" size={1.35} many={26} few={14} mingle />
       <WildFish detail={detail} />
       <Submarine />
       <SubGear />

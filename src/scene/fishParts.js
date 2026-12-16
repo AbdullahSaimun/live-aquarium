@@ -106,7 +106,7 @@ export const pomMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughne
 export const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 });
 export const pupilMat = new THREE.MeshBasicMaterial({ color: '#1d1b33' });
 export const shineMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-export const blushMat = new THREE.MeshBasicMaterial({ color: '#ff8fb1', transparent: true, opacity: 0.55, depthWrite: false });
+export const blushMat = new THREE.MeshBasicMaterial({ color: '#ff8fb1', transparent: true, opacity: 0.3, depthWrite: false });
 export const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
 // Whole-body swimming: a travelling wave runs from behind the head to the tail, plus a C-bend

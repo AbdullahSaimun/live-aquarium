@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { world } from '../sim/world';
-import { ROCKS, SAND_DROP, SAND_Z, sandRelief, reefTime, reefLight, reefSun } from './reefLayout';
+import { ROCKS, SAND_DROP, SAND_Z, sandRelief, reefTime, reefLight, reefSun, reefFinger } from './reefLayout';
+import { queueEffect } from '../sim/world';
 
 const sandVertex = /* glsl */ `
   attribute float aShade;
@@ -106,7 +107,7 @@ const rayFragment = /* glsl */ `
     tint = mix(tint, vec3(1.0, 0.8, 0.55), uWarm * 0.65 * uLight); // golden morning and evening beams
     vec3 bow = 0.55 + 0.45 * cos(6.2831 * (vUv.x * 0.9 + vec3(0.0, 0.33, 0.67)));
     tint = mix(tint, bow, uRainbow * 0.55); // after the rain
-    float strength = 0.22 * (1.0 + uRainbow * 0.6) * (1.0 - uRain * 0.7);
+    float strength = 0.27 * (1.0 + uRainbow * 0.6) * (1.0 - uRain * 0.7);
     gl_FragColor = vec4(tint, edge * fall * flicker * strength * (0.3 + 0.7 * uLight));
   }
 `;
@@ -131,9 +132,12 @@ function buildSand() {
 const SHADOWS = 12; // most animals that can cast a soft shadow on the sand at once
 
 const RAYS = [
+  [-8, -7, 0.3, 3],
   [-6, -4.5, 0.25, 2.2],
   [-2.5, -5.5, 0.12, 1.6],
+  [-0.5, -8, 0.05, 3.4],
   [1.5, -4, -0.1, 2.6],
+  [3.2, -2.2, -0.15, 1.2],
   [5, -5, -0.22, 1.8],
   [8, -6, -0.3, 2.4],
 ];
@@ -192,6 +196,10 @@ export default function Seabed() {
   useFrame(() => {
     reefTime.value = world.time;
     reefLight.value = world.light;
+    // Plants feel a moving finger for a moment after it passes.
+    const fg = world.finger;
+    const since = world.time - fg.time;
+    reefFinger.value.set(fg.pos.x, fg.pos.y, fg.pos.z, Math.max(0, 1 - since / 0.8) * Math.min(1, 0.4 + fg.speed / 4));
     sandMat.uniforms.uTime.value = world.time;
     sandMat.uniforms.uLight.value = world.light;
     sandMat.uniforms.uDusk.value = world.dusk;
@@ -220,7 +228,15 @@ export default function Seabed() {
 
   return (
     <group>
-      <mesh geometry={sandGeo} material={sandMat} position={[0, world.floorY - SAND_DROP, SAND_Z]} />
+      <mesh
+        geometry={sandGeo}
+        material={sandMat}
+        position={[0, world.floorY - SAND_DROP, SAND_Z]}
+        onClick={(e) => {
+          if (e.delta > 10 || e.point.z < -6) return;
+          queueEffect('sand', e.point, 14); // a soft puff of sand where the seabed is touched
+        }}
+      />
       {RAYS.map(([x, z, rot, w], i) => (
         <mesh
           key={i}

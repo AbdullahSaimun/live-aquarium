@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore, feed, openPanel, selectFish, cycleTankTime, sfx, setSetting, toggleSubmarine } from '../state/store';
 import { world } from '../sim/world';
 import { PHASE_ICON } from '../state/daylight';
@@ -7,9 +7,48 @@ import FishIcon from './FishIcon';
 import { AsmaButton } from './Asma';
 import OceanToday from './OceanToday';
 
+// "My fish": one small chip with a few faces; tapping it opens the full list of your fish.
 function Roster() {
   const fish = useStore((s) => s.fish);
   const selectedId = useStore((s) => s.selectedId);
+  const [open, setOpen] = useState(false);
+  const wrap = useRef(null);
+  // A tap anywhere else folds the list away again.
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => {
+      if (!wrap.current?.contains(e.target)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', away);
+    return () => window.removeEventListener('pointerdown', away);
+  }, [open]);
+  const sad = fish.some((f) => ['sad', 'hungry', 'weak', 'sick'].includes(f.mood));
+  return (
+    <div ref={wrap} className={`roster-wrap${open ? ' is-open' : ''}`}>
+      <button
+        className="myfish-chip"
+        onClick={() => {
+          setOpen(!open);
+          sfx('plop');
+        }}
+        aria-expanded={open}
+        aria-label={`My fish: ${fish.length}. ${open ? 'Close' : 'Open'} the list`}
+        title="My fish"
+      >
+        <span className="myfish-faces" aria-hidden="true">
+          {fish.slice(0, 3).map((f) => (
+            <FishIcon key={f.id} fish={f} size={22} />
+          ))}
+        </span>
+        <span className="myfish-count">{fish.length}</span>
+        {sad && <span className="myfish-dot" aria-hidden="true" />}
+      </button>
+      {open && <RosterList fish={fish} selectedId={selectedId} close={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+function RosterList({ fish, selectedId, close }) {
   return (
     <div className="roster" role="list" aria-label="Your fish">
       {fish.map((f) => (
@@ -17,7 +56,10 @@ function Roster() {
           key={f.id}
           role="listitem"
           className={`roster-chip${f.id === selectedId ? ' is-active' : ''}`}
-          onClick={() => selectFish(f.id === selectedId ? null : f.id)}
+          onClick={() => {
+            selectFish(f.id === selectedId ? null : f.id);
+            close();
+          }}
           title={`${f.name} is ${MOODS[f.mood]?.label.toLowerCase()}`}
         >
           <FishIcon fish={f} size={28} />
@@ -63,6 +105,9 @@ function Rail() {
   const flash = useStore((s) => s.stickerFlash);
   const subOn = useStore((s) => s.subDriving);
   const [tuckedPref, setTucked] = useState(readTucked);
+  // Explore stays open while the submarine is out, so its button is at hand.
+  const [moreState, setMore] = useState(false);
+  const moreOpen = moreState || subOn;
   const observe = useStore((s) => s.settings.observeMode);
   const tucked = tuckedPref || observe;
   const nav = useRef(null);
@@ -114,19 +159,37 @@ function Rail() {
           <span className="btn-label">Feed</span>
         </button>
         <AsmaButton />
+        {/* Explore: the submarine, facts, stickers and memories wait behind one button. */}
         <button
-          className={`btn btn-round btn-sub${subOn ? ' is-on' : ''}`}
-          onClick={toggleSubmarine}
-          aria-pressed={subOn}
-          aria-label={subOn ? 'Send the submarine home' : 'Call the submarine'}
-          title={subOn ? 'Send the submarine home' : 'Submarine'}
+          className={`btn btn-round btn-explore${moreOpen ? ' is-on' : ''}${flash ? ' is-new' : ''}`}
+          onClick={() => {
+            setMore(!moreOpen);
+            sfx('plop');
+          }}
+          aria-expanded={moreOpen}
+          aria-label={moreOpen ? 'Close Explore' : 'Explore: submarine, facts, stickers and memories'}
+          title="Explore"
         >
-          <span className="btn-emoji">🚢</span>
-          <span className="btn-label">Sub</span>
+          <span className="btn-emoji">{moreOpen ? '✕' : '🧭'}</span>
+          <span className="btn-label">Explore</span>
         </button>
-        {round('facts', '💡', 'Facts')}
-        <Fragment key={flash || 0}>{round('stickers', '📖', 'Stickers', flash ? ' is-new' : '')}</Fragment>
-        {round('memories', '🌈', 'Memories')}
+        {moreOpen && (
+          <div className="rail-more">
+            <button
+              className={`btn btn-round btn-sub${subOn ? ' is-on' : ''}`}
+              onClick={toggleSubmarine}
+              aria-pressed={subOn}
+              aria-label={subOn ? 'Send the submarine home' : 'Call the submarine'}
+              title={subOn ? 'Send the submarine home' : 'Submarine'}
+            >
+              <span className="btn-emoji">🚢</span>
+              <span className="btn-label">Sub</span>
+            </button>
+            {round('facts', '💡', 'Facts')}
+            <Fragment key={flash || 0}>{round('stickers', '📖', 'Stickers', flash ? ' is-new' : '')}</Fragment>
+            {round('memories', '🌈', 'Memories')}
+          </div>
+        )}
         {round('settings', '⚙️', 'Settings')}
         <button className="rail-tuck" onClick={() => tuck(true)} aria-label="Hide the buttons to see the whole tank">
           <span aria-hidden="true">‹</span>

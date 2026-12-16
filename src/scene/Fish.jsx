@@ -5,7 +5,7 @@ import { useCursor } from '@react-three/drei';
 import { SPECIES } from '../data/species';
 import { world, removePellet, queueEffect } from '../sim/world';
 import { createRuntime, updateFish, fishScale } from '../sim/fishBrain';
-import { eatPellet, petFish, FLIP_TIME, LOOP_TIME } from '../state/store';
+import { eatPellet, petFish, selectFish, FLIP_TIME, LOOP_TIME } from '../state/store';
 import { labelEls, bumpLabels } from '../state/labels';
 import { sphereGeo, hitMat, createFishMaterials, applyPalette, disposeFishMaterials } from './fishParts';
 import FishModel from './FishModel';
@@ -175,8 +175,31 @@ export default function Fish({ fish }) {
     }
   });
 
+  // Press and hold: the fish stops, turns to you and shows a little love; let go and it swims on.
+  const hold = useRef({ timer: 0, held: false });
+  const release = () => {
+    clearTimeout(hold.current.timer);
+    rt.held = 0;
+  };
+  const onDown = (e) => {
+    e.stopPropagation();
+    clearTimeout(hold.current.timer);
+    hold.current.held = false;
+    hold.current.timer = setTimeout(() => {
+      hold.current.held = true;
+      rt.held = 1;
+      rt.happyTimer = Math.max(rt.happyTimer, 1.2);
+      queueEffect('hearts', rt.pos, 3);
+      selectFish(fish.id);
+    }, 450);
+  };
   const onClick = (e) => {
     e.stopPropagation();
+    release();
+    if (hold.current.held) {
+      hold.current.held = false; // that was a hold, not a tap
+      return;
+    }
     petFish(fish);
   };
   const bz = def.body[2];
@@ -187,10 +210,15 @@ export default function Fish({ fish }) {
         <mesh
           geometry={sphereGeo}
           material={hitMat}
-          scale={[Math.max(0.6, def.body[0] * 1.6), Math.max(0.6, def.body[1] * 1.4), bz * 1.6]}
+          scale={[Math.max(0.95, def.body[0] * 1.9), Math.max(0.95, def.body[1] * 1.8), bz * 1.9]}
           onClick={onClick}
+          onPointerDown={onDown}
+          onPointerUp={release}
           onPointerOver={() => setHovered(true)}
-          onPointerOut={() => setHovered(false)}
+          onPointerOut={() => {
+            setHovered(false);
+            release();
+          }}
         />
       </group>
     </group>

@@ -32,6 +32,13 @@ const BODY = /* glsl */ `
   float uwFar = clamp((length(vUwPos - cameraPosition) - 9.0) / 13.0, 0.0, 1.0);
   float uwGrey = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11));
   gl_FragColor.rgb = mix(gl_FragColor.rgb, uwGrey * vec3(0.68, 0.96, 1.1), uwFar * 0.6);
+  // One shared colour grade, so every creature sits in the same light: a touch less saturated,
+  // cool indigo at night, warm gold when the sun is low.
+  float uwG = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11));
+  gl_FragColor.rgb = mix(vec3(uwG), gl_FragColor.rgb, 0.9);
+  vec3 uwGrade = mix(vec3(0.86, 0.9, 1.08), vec3(1.0), uUwLight);
+  uwGrade = mix(uwGrade, vec3(1.07, 0.98, 0.91), uUwSun.z * 0.5 * uUwLight);
+  gl_FragColor.rgb *= uwGrade;
 `;
 
 // Every lit built-in material gets this by default. Materials with their own onBeforeCompile call

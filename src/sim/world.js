@@ -109,8 +109,9 @@ export const world = {
   party: false,
   balloonBurst: -Infinity,
   // Queued particle bursts, drained each frame by the matching effect component.
-  effects: { hearts: [], bubbles: [], sparkles: [] },
+  effects: { hearts: [], bubbles: [], sparkles: [], ripples: [], sand: [] },
 };
+if (import.meta.env.DEV) window.__world = world; // for checking the simulation from the browser console
 
 export function activePellets() {
   return world.pellets.filter((p) => p.active);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { tapWater, getState } from '../state/store';
-import { world } from '../sim/world';
+import { world, queueEffect } from '../sim/world';
 
 const backdropGeo = new THREE.PlaneGeometry(80, 40);
 const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -13,7 +13,10 @@ export default function WaterTap() {
   const onClick = (e) => {
     if (e.delta > 10) return; // a drag, not a tap
     e.stopPropagation();
-    if (e.ray.intersectPlane(dropPlane, point)) tapWater(point);
+    if (e.ray.intersectPlane(dropPlane, point)) {
+      queueEffect('ripples', point, 1); // a ring of light where the water was touched
+      tapWater(point);
+    }
   };
   // Moving a finger or cursor through the water: fish nearby may come and follow it.
   const onMove = (e) => {

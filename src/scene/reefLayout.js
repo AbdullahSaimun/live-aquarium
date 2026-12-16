@@ -94,6 +94,8 @@ export const reefCurrent = { value: world.current }; // the shared water current
 // The sun for shaders: x = side (-1 morning .. 1 evening), y = height, z = warmth.
 export const reefSun = { value: new THREE.Vector3(-0.3, 0.85, 0.1) };
 export const sheenStrength = { value: 1 }; // fish shimmer; lower on phones
+// A finger moving through the water: xyz and how strongly plants lean away from it (0..1).
+export const reefFinger = { value: new THREE.Vector4(0, -50, 0, 0) };
 
 /**
  * Makes a standard material sway gently in the current: vertices bend more the higher they are
@@ -104,8 +106,9 @@ export function addSway(material, { amp = 0.12, speed = 1, height = 1 } = {}) {
     THREE.Material.prototype.onBeforeCompile.call(material, shader); // shared underwater light
     shader.uniforms.uReefTime = reefTime;
     shader.uniforms.uCurrent = reefCurrent;
+    shader.uniforms.uFinger = reefFinger;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uReefTime;\nuniform vec3 uCurrent;')
+      .replace('#include <common>', '#include <common>\nuniform float uReefTime;\nuniform vec3 uCurrent;\nuniform vec4 uFinger;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -119,7 +122,11 @@ export function addSway(material, { amp = 0.12, speed = 1, height = 1 } = {}) {
         transformed.x += (sin(uReefTime * ${(0.9 * speed).toFixed(3)} + swayP) + 0.35 * sin(uReefTime * ${(2.1 * speed).toFixed(3)} + swayP * 1.7)) * ${amp.toFixed(3)} * swayK;
         transformed.z += cos(uReefTime * ${(0.7 * speed).toFixed(3)} + swayP * 1.3) * ${(amp * 0.6).toFixed(3)} * swayK;
         // Everything leans the same way with the current, a little more in a gust.
-        transformed.xz += uCurrent.xz * ${(amp * 7).toFixed(3)} * swayK;`,
+        transformed.xz += uCurrent.xz * ${(amp * 7).toFixed(3)} * swayK;
+        // A finger brushing past makes the plant lean away from it, then spring back.
+        vec2 fgD = vec2(swayAt.x - uFinger.x, (swayAt.y + position.y * 0.5) - uFinger.y);
+        float fgK = smoothstep(1.5, 0.2, length(fgD)) * uFinger.w * swayK;
+        transformed.x += sign(fgD.x) * fgK * ${(amp * 3.5).toFixed(3)};`,
       );
   };
   material.customProgramCacheKey = () => `sway-${amp}-${speed}-${height}`;

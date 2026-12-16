@@ -9,8 +9,12 @@ const forward = new THREE.Vector3();
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
+// Pets are drawn at about two thirds of their old cartoon size, so they share the tank with the
+// reef instead of filling it.
+const PET_SCALE = 0.68;
+
 export function fishScale(fish) {
-  return SPECIES[fish.species].size * (0.5 + 0.6 * fish.growth);
+  return SPECIES[fish.species].size * (0.5 + 0.6 * fish.growth) * PET_SCALE;
 }
 
 export function createRuntime(fish) {
@@ -20,6 +24,7 @@ export function createRuntime(fish) {
     : new THREE.Vector3(rand(b.minX, b.maxX), rand(b.minY + 0.5, b.maxY - 0.5), rand(b.minZ, b.maxZ - 1));
   const angle = Math.random() * Math.PI * 2;
   return {
+    species: fish.species, // so friends can find their own kind
     pos,
     vel: new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)).multiplyScalar(0.5),
     target: pos.clone(),
@@ -68,10 +73,23 @@ export function createRuntime(fish) {
   };
 }
 
+// The day's rhythm: brisk in the morning, lazy after lunch, slow at night.
+let paceAt = -1;
+let pace = 1;
+function routinePace() {
+  if (world.time - paceAt > 30 || paceAt < 0) {
+    paceAt = world.time;
+    const h = new Date().getHours();
+    pace = h >= 6 && h < 11 ? 1.08 : h >= 13 && h < 16 ? 0.85 : 1;
+  }
+  return pace * (0.75 + 0.25 * world.light);
+}
+
 function pickWanderTarget(rt, fish, mood) {
   const b = world.bounds;
   const t = rt.target;
   rt.anemone = false;
+  rt.resting = false;
   if (mood === 'sleepy' && world.light < 0.4) {
     // Night: tuck in beside the coral to sleep, like real reef fish.
     const beds = CORAL_BEDS.filter(([x]) => x > b.minX + 0.4 && x < b.maxX - 0.4);
@@ -96,6 +114,14 @@ function pickWanderTarget(rt, fish, mood) {
     rt.lookTime = 6;
   } else if (fish.species === 'clownfish' && Math.random() < 0.35 && visitAnemone(rt, b)) {
     // Clownfish snuggle into their anemone home now and then.
+  } else if (Math.random() < 0.12 && world.light > 0.4) {
+    // Rest a while in the shade beside a coral head, the way reef fish idle between swims.
+    const beds = CORAL_BEDS.filter(([x]) => x > b.minX + 0.4 && x < b.maxX - 0.4);
+    if (beds.length) {
+      const [x, z] = beds[Math.floor(Math.random() * beds.length)];
+      t.set(x + rand(-0.5, 0.5), world.floorY + rand(0.9, 1.5), z + rand(0.6, 1));
+      rt.resting = true;
+    }
   } else if (Math.random() < 0.28 && rt.hover <= 0) {
     // Real fish often just hang in the water for a moment, fins sculling.
     rt.hover = rand(2.5, 6) / rt.tempo;
@@ -247,7 +273,7 @@ export function updateFish(fish, rt, dt, mates) {
   const seeking = wantsFood && food && rt.sleeping <= 0 && !panicking ? food.pellet : null;
   rt.seeking = seeking;
   // After she leaves, fish take turns asking for her at the glass.
-  const missing = !world.observe && asma.missing && Math.sin(world.time * 0.35 + rt.orbit.seed) > 0.3;
+  const missing = false; // fish no longer beg for Asma at the glass
 
   let mood = 'happy';
   if (rt.sleeping > 0) mood = 'sleepy';
@@ -346,13 +372,17 @@ export function updateFish(fish, rt, dt, mates) {
   // Friends: two fish sometimes swim side by side for a while.
   rt.buddyTime = Math.max(0, rt.buddyTime - dt);
   if (rt.buddyTime <= 0) rt.buddy = null;
-  rt.nextBuddy -= dt;
+  // At sunset fish gather in loose groups, as reef fish do before night.
+  rt.nextBuddy -= dt * (1 + world.dusk * 1.5);
   if (rt.nextBuddy <= 0) {
     rt.nextBuddy = rand(25, 60);
     const others = [...world.runtime.values()].filter((o) => o !== rt && o.buddy !== rt);
-    if (others.length) {
-      rt.buddy = others[Math.floor(Math.random() * others.length)];
-      rt.buddyTime = rand(8, 16);
+    // Same kind first: two tangs or two clownfish drift along together like a little shoal.
+    const kin = others.filter((o) => o.species === fish.species);
+    const pool = kin.length && Math.random() < 0.7 ? kin : others;
+    if (pool.length) {
+      rt.buddy = pool[Math.floor(Math.random() * pool.length)];
+      rt.buddyTime = rand(8, 16) * (1 + world.dusk);
     }
   }
   rt.hover = Math.max(0, rt.hover - dt);
@@ -366,6 +396,11 @@ export function updateFish(fish, rt, dt, mates) {
     rt.retarget = rt.linger;
     rt.hover = rt.linger; // stay put, fins sculling
     world.partnerEvents.push('anemone');
+  }
+  if (rt.resting && !seeking && rt.pos.distanceTo(rt.target) < 0.7) {
+    rt.resting = false;
+    rt.hover = rand(4, 8) / rt.tempo;
+    rt.retarget = rt.hover;
   }
   if (rt.linger > 0) rt.linger -= dt;
   if (withAsma && !seeking) {
@@ -413,7 +448,7 @@ export function updateFish(fish, rt, dt, mates) {
   const thrustGoal = !relaxed || seeking ? 0.85 : rt.hover > 0 ? 0.05 : rt.bursting ? 1 : 0.12;
   rt.thrust += (thrustGoal - rt.thrust) * (1 - Math.exp(-dt * (thrustGoal > rt.thrust ? 6 : 2)));
 
-  let speed = 1.0 * persona.speed * rt.tempo * (PACE[fish.species] || 1);
+  let speed = 1.0 * persona.speed * rt.tempo * (PACE[fish.species] || 1) * routinePace();
   if (relaxed && !seeking) speed *= 0.5 + 0.75 * rt.thrust;
   if (mood === 'sleepy') speed = 0.28;
   else if (seeking) speed = 2.1 * Math.min(1.2, persona.speed);
@@ -426,7 +461,13 @@ export function updateFish(fish, rt, dt, mates) {
   desired.subVectors(goal, rt.pos);
   const distToGoal = desired.length();
   const atGlass = !seeking && !world.observe && (mood === 'hungry' || mood === 'weak' || mood === 'missing' || (mood === 'curious' && world.hungerOn)) && distToGoal < 1;
-  if (mood === 'fainted') {
+  if (rt.held > 0 && !panicking) {
+    // Held by a finger: stay, turn to face whoever is holding, fins sculling softly.
+    desired.set(Math.sin(world.time * 0.8 + rt.tailPhase) * 0.04, 0, 0.18);
+    rt.look.set(rt.pos.x * 0.3, rt.pos.y, 12);
+    rt.lookTime = 1;
+    rt.hover = 0.5;
+  } else if (mood === 'fainted') {
     // Dazed: drift slowly down, barely moving.
     desired.set(Math.sin(world.time * 0.8 + rt.tailPhase) * 0.05, -0.3, 0);
   } else if (mood === 'scared') {

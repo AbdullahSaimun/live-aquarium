@@ -10,7 +10,7 @@ const SPOTS = SPIKE_DIRS.filter((_, i) => i % 3 === 1).filter(({ dir }) => dir.y
 const sectionAt = (z, bz) => Math.sqrt(Math.max(0, 1 - (z / bz) ** 2));
 
 function Eye({ side, bx, by, bz, eyeRef }) {
-  const r = Math.min(0.2, by * 0.32);
+  const r = Math.min(0.17, by * 0.27); // friendly but not cartoon-huge
   return (
     <group ref={eyeRef} position={[side * bx * 0.72, by * 0.22, bz * 0.6]}>
       <mesh geometry={sphereGeo} material={eyeWhiteMat} scale={r} />
