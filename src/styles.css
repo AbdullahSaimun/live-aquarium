@@ -5796,3 +5796,102 @@ html[data-tour] .app > :not(.aquarium-canvas, .sky, .aquarium-vignette, canvas) 
   pointer-events: none;
   transition: opacity 2.5s ease !important;
 }
+
+/* ---------- The real moon, seen through the water at night ---------- */
+.moon {
+  position: absolute;
+  top: 9%;
+  right: 24%;
+  width: clamp(54px, 7vw, 96px);
+  aspect-ratio: 1;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(0.7px) drop-shadow(0 0 18px rgba(220, 230, 255, 0.55)) drop-shadow(0 0 46px rgba(170, 195, 255, 0.35));
+  transition: opacity 3s ease;
+  /* seen through moving water, the moon wobbles and stretches a little */
+  animation: moon-waver 7s ease-in-out infinite;
+}
+.moon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.app[data-time='night'] .moon {
+  opacity: 0.85;
+}
+.app[data-time='night'] .moon.is-full {
+  opacity: 0.95;
+  filter: blur(0.6px) drop-shadow(0 0 24px rgba(235, 240, 255, 0.75)) drop-shadow(0 0 70px rgba(190, 210, 255, 0.5));
+}
+/* Full moon: a silvery wash over the night water. */
+.app[data-time='night']:has(.moon.is-full) .sky-night::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 45% at 74% 8%, rgba(220, 230, 255, 0.22), transparent 70%);
+}
+@keyframes moon-waver {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  33% {
+    transform: translate(2px, 1px) scale(1.04, 0.97);
+  }
+  66% {
+    transform: translate(-2px, -1px) scale(0.97, 1.03);
+  }
+}
+
+/* ---------- Keepsakes: the message in a bottle and the love pearl ---------- */
+.keepsake-note p {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.12em;
+  line-height: 1.55;
+}
+.keepsake-note.bn p {
+  font-family: inherit;
+}
+.scroll-note {
+  position: relative;
+  height: 14px;
+  margin: 6px auto 2px;
+  width: min(220px, 70%);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f7e8c8, #e9d3a6);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  animation: scroll-open 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.scroll-roll {
+  position: absolute;
+  top: -4px;
+  left: -8px;
+  width: 12px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #d9bf8c, #f6e6c4 60%, #cfb27c);
+}
+.scroll-roll.is-end {
+  left: auto;
+  right: -8px;
+}
+@keyframes scroll-open {
+  from {
+    width: 0;
+  }
+}
+.keepsake-pearl {
+  width: 74px;
+  height: 74px;
+  margin: 8px auto 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff, #ffe3ee 28%, #f6b8cf 62%, #c98aa8);
+  box-shadow: 0 0 0 1px rgba(233, 197, 143, 0.4), 0 0 30px rgba(255, 170, 205, 0.55), 0 0 70px rgba(255, 170, 205, 0.3);
+  animation: pearl-glow 3s ease-in-out infinite;
+}
+@keyframes pearl-glow {
+  50% {
+    box-shadow: 0 0 0 1px rgba(233, 197, 143, 0.5), 0 0 42px rgba(255, 170, 205, 0.75), 0 0 90px rgba(255, 170, 205, 0.4);
+  }
+}

@@ -15,6 +15,7 @@ import Lantern from './Lantern';
 import Goby from './Goby';
 import GlowTrail from './GlowTrail';
 import SandWriting from './SandWriting';
+import Bottle from './Bottle';
 import Coral from './Coral';
 import Plants from './Plants';
 import Bubbles from './Bubbles';
@@ -265,6 +266,7 @@ export default function Aquarium() {
       <Goby />
       <GlowTrail />
       <SandWriting />
+      <Bottle />
       <Seabed />
       <Rocks />
       <Decorations calm={calm} />

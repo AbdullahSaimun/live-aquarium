@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { SPECIES, PERSONALITIES } from '../data/species';
-import { world } from './world';
+import { world, queueEffect } from './world';
+
+let greetNext = 0; // hands out places in the morning line-up
 import { sharkActive } from './sharkBrain';
 
 const tmp = new THREE.Vector3();
@@ -320,6 +322,32 @@ export function updateFish(fish, rt, dt, mates) {
   } else if (!wantsFood && food && food.dist < 2.2 && rt.fullNotice <= 0) {
     rt.fullNotice = 7;
     rt.emoteOverride = { type: 'full', time: 2.5 };
+  }
+
+  // The once-a-day hello: everyone lines up loosely at the front, faces you and gets happy.
+  const gr = world.greeting;
+  if (world.time > gr.start && world.time < gr.end && !panicking && !withAsma) {
+    if (rt.greetSlot === undefined || rt.greetFor !== gr.start) {
+      rt.greetFor = gr.start;
+      rt.greetSlot = greetNext++ % Math.max(1, world.runtime.size);
+      rt.greetHearts = false;
+    }
+    const n = Math.max(1, world.runtime.size);
+    const b = world.bounds;
+    const span = Math.min(3.2, b.maxX - 0.6);
+    const k = n === 1 ? 0.5 : rt.greetSlot / (n - 1);
+    rt.target.set(-span + k * span * 2, 0.15 + Math.sin(k * Math.PI * 3) * 0.45, b.maxZ - 0.35);
+    rt.look.set(rt.pos.x * 0.5, rt.pos.y, 12);
+    rt.lookTime = 1;
+    rt.hover = 0;
+    rt.sleeping = 0;
+    rt.following = 0;
+    rt.retarget = 0.5;
+    if (!rt.greetHearts && world.time > gr.start + 2.8) {
+      rt.greetHearts = true;
+      rt.happyTimer = Math.max(rt.happyTimer, 3);
+      queueEffect('hearts', rt.pos, 2);
+    }
   }
 
   // An anemone was touched: a clownfish nearby dashes home to it, the way they do when worried.

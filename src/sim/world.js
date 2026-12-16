@@ -52,6 +52,8 @@ export const world = {
   sandPeek: { x: 0, z: 0, time: -Infinity },
   // The latest line written in the sand, so curious fish can come and look.
   sandArt: { x: 0, z: 0, time: -Infinity },
+  // The once-a-day hello: the fish gather at the front between these times.
+  greeting: { start: -1, end: -1 },
   // A paper lantern you can light at night; the fish come and swim round its glow.
   lantern: { on: false, glow: 0, pos: new THREE.Vector3(0.4, 0.2, 0.3) },
   startle: { pos: new THREE.Vector3(), time: -Infinity }, // a tap in the water (Observe mode)

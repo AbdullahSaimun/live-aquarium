@@ -124,6 +124,8 @@ function initialState() {
     panel: null,
     toasts: [],
     lanternOn: false,
+    keepsake: null, // 'bottle' | 'pearl' while its card is open
+    keepsakeVersion: 0,
     settings: {
       showNames: false, // names show on the tapped fish; a setting brings them all back
       calmUi: true, // the buttons fade after a few quiet seconds
@@ -1097,6 +1099,20 @@ export function tapSubmarine() {
   const bn = state.settings.factLang === 'bn';
   toast(bn ? 'তুমি এখন ক্যাপ্টেন! জয়স্টিক দিয়ে চালাও 🕹️' : "You're the captain! Drive with the joystick 🕹️", '🚢', 4000, bn ? 'bn' : '');
   sfx('horn');
+  emit();
+}
+
+// ---------- made for Asma: the weekly bottle and the monthly love pearl ----------
+export function openKeepsake(kind) {
+  state.keepsake = kind;
+  state.selectedId = null;
+  state.creatureId = null;
+  emit();
+}
+
+export function closeKeepsake() {
+  state.keepsake = null;
+  state.keepsakeVersion = (state.keepsakeVersion || 0) + 1; // the read bottle floats away
   emit();
 }
 

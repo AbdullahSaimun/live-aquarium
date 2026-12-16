@@ -18,7 +18,12 @@ import BirthdayButton, { HusbandCountdown } from './ui/Birthday';
 import DailyFlowerButton from './ui/DailyFlower';
 import { FactPanel, SettingsPanel, MemoriesPanel, EmptyTank, WelcomeHint, Toasts } from './ui/Panels';
 import { playDive } from './state/cinema';
-import { useStore, tickStats, save, announceLosses } from './state/store';
+import Moon from './ui/Moon';
+import Keepsake from './ui/Keepsake';
+import { firstVisitToday } from './data/keepsakes';
+import { partOfDay } from './data/loveNotes';
+import { world } from './sim/world';
+import { useStore, tickStats, save, announceLosses, toast } from './state/store';
 
 function useGameLoop() {
   useEffect(() => {
@@ -91,8 +96,23 @@ function useAmbient() {
   }, []);
 }
 
+// The first visit of each day: the fish come to the front to say hello (see fishBrain).
+function useMorningHello() {
+  useEffect(() => {
+    if (!firstVisitToday()) return undefined;
+    const wait = playDive ? 5 : 2;
+    world.greeting.start = world.time + wait;
+    world.greeting.end = world.time + wait + 8;
+    const part = partOfDay(new Date().getHours());
+    const hello = { morning: 'Good morning!', afternoon: 'Good afternoon!', evening: 'Good evening!', night: 'Hello, night owl!' }[part] || 'Hello!';
+    const timer = setTimeout(() => toast(`${hello} Your fish came to say hello 🐠`, '👋', 4200), (wait + 2.5) * 1000);
+    return () => clearTimeout(timer);
+  }, []);
+}
+
 export default function App() {
   useGameLoop();
+  useMorningHello();
   useAmbient();
   const panel = useStore((s) => s.panel);
   const daylight = useStore((s) => s.daylight);
@@ -106,6 +126,7 @@ export default function App() {
       {/* Water colour layers behind the 3D scene, cross-faded for sunset and night. */}
       <div className="sky sky-sunset" aria-hidden="true" />
       <div className="sky sky-night" aria-hidden="true" />
+      <Moon />
       <Aquarium />
       <div className="aquarium-vignette" aria-hidden="true" />
       {/* The once-a-day dive: bright surface light and a rush of bubbles as the view sinks in. */}
@@ -127,6 +148,7 @@ export default function App() {
       <HusbandCountdown />
       <DailyFlowerButton />
       <HeartNote />
+      <Keepsake />
       <LoveCoralCard />
       <FishCard />
       <CreatureCard />

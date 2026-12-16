@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useCursor } from '@react-three/drei';
 import { world, queueEffect } from '../sim/world';
+import { isFullMoon } from '../data/oceanCalendar';
 import { showCreature, sfx } from '../state/store';
 
 const Z = -3.7; // behind the fish
@@ -13,7 +14,12 @@ const SQUISH_TIME = 0.9;
 const JELLIES = [
   { side: -1, color: '#ff9ccf', glow: '#ff6fb7', phase: 0, scale: 0.55 },
   { side: 1, color: '#b9a6ff', glow: '#8f7dff', phase: 2.3, scale: 0.45 },
+  // Moon jellies: on full-moon nights a few silvery ones drift up together, as they do on real reefs.
+  { side: -0.45, color: '#eef3ff', glow: '#c4d8ff', phase: 4.1, scale: 0.32, y: 1.7, moon: true },
+  { side: 0.15, color: '#eef3ff', glow: '#c4d8ff', phase: 5.7, scale: 0.26, y: 2.1, moon: true },
+  { side: 0.6, color: '#eef3ff', glow: '#c4d8ff', phase: 1.2, scale: 0.3, y: 1.5, moon: true },
 ];
+const FULL_MOON = isFullMoon();
 
 function makeKit() {
   // Bell: the top half of a sphere, open underneath.
@@ -66,8 +72,12 @@ function Jelly({ kit, def, calm }) {
     const squeeze = Math.max(0, Math.sin(beat * Math.PI * 2)) ** 2;
     const tap = squish.current > 0 ? Math.sin((1 - squish.current / SQUISH_TIME) * Math.PI * 3) * 0.25 : 0;
     const x = def.side * Math.max(1.1, b.maxX - 1.2) + Math.sin(t * 0.13) * (calm ? 0.2 : 0.6);
-    const y = 1.1 + Math.sin(t * 0.21) * 0.7 + (calm ? 0 : Math.sin(beat * Math.PI) * 0.12);
+    const y = (def.y ?? 1.1) + Math.sin(t * 0.21) * 0.7 + (calm ? 0 : Math.sin(beat * Math.PI) * 0.12);
     root.current.position.set(x, y, Z);
+    if (def.moon) {
+      root.current.visible = FULL_MOON && world.light < 0.4;
+      if (!root.current.visible) return;
+    }
     root.current.rotation.z = Math.sin(t * 0.3) * 0.12;
     bell.current.scale.set(1 - squeeze * 0.14 + tap, 0.75 + squeeze * 0.18 - tap, 1 - squeeze * 0.14 + tap);
     strands.current.forEach((s, i) => {
